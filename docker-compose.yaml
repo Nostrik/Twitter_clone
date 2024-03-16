@@ -1,0 +1,30 @@
+version: "3"
+
+services:
+  api:
+    build: ./app/.
+    command: uvicorn app:app --host api --port 8000
+    volumes:
+      - media:/app/media
+    networks:
+      - twitter_clone_network
+    hostname: api
+    ports:
+      - 8000:8000
+
+  server:
+    build: ./server/.
+    volumes:
+      - media:/usr/share/nginx/html/static/images
+      - ./server/static/:/usr/share/nginx/html/static
+    networks:
+      twitter_clone_network:
+    ports:
+      - 80:80
+
+networks:
+  twitter_clone_network:
+    driver: bridge
+
+volumes:
+  media:
