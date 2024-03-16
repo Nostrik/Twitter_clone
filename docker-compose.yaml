@@ -5,7 +5,8 @@ services:
     build: ./app/.
     command: uvicorn app:app --host api --port 8000
     volumes:
-      - media:/app/media
+      - ./media:/app/media
+      - ./app:/app
     networks:
       - twitter_clone_network
     hostname: api

@@ -2,6 +2,7 @@ from typing import Union
 from fastapi import FastAPI, Request, Header, HTTPException
 
 app = FastAPI()
+app2 = 0
 
 
 @app.get("/")
