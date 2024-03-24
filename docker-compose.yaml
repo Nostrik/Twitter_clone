@@ -1,9 +1,24 @@
 version: "3"
 
 services:
+  db:
+    image: postgres
+    hostname: db
+    volumes:
+      - ./init_postgres:/docker-entrypoint-initdb.d
+      - ./db/postgres-data:/var/lib/postgresql/data
+    networks:
+      - twitter_clone_network
+    ports:
+      - "5432:5432"
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: be4D8y#@!
+
   api:
     build: ./app/.
     command: uvicorn app:app --host api --port 8000
+#    tty: true
     volumes:
       - ./media:/app/media
       - ./app:/app
