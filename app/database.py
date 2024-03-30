@@ -1,11 +1,15 @@
-from sqlalchemy import create_engine, Column, Integer, String, DateTime
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-DATABASE_URL = 'postgresql+psycopg2://admin:be4D8y#@!@hostname:5432/twitter_clone_db'
-engine = create_engine(DATABASE_URL)
-
-Session = sessionmaker(bind=engine)
-session = Session()
+# DATABASE_URL = 'postgresql+asyncpg://admin:be4D8y#@!@db:5432/twitter_clone_db'
+DATABASE_URL = 'postgresql+asyncpg://admin@db:5432/twitter_clone_db'
+engine = create_async_engine(DATABASE_URL)
 
 Base = declarative_base()
+
+async_session = sessionmaker(
+    engine, expire_on_commit=False, class_=AsyncSession
+)
+
+session = async_session()

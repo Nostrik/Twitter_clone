@@ -13,7 +13,8 @@ services:
       - "5432:5432"
     restart: always
     environment:
-      POSTGRES_PASSWORD: be4D8y#@!
+      POSTGRES_USER: admin
+#      POSTGRES_PASSWORD: be4D8y#@!
 
   api:
     build: ./app/.

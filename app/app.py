@@ -5,8 +5,23 @@ from fastapi import FastAPI, Request, Header, HTTPException
 from loguru import logger
 from pprint import pprint
 
+import models
+from database import engine, session
+
 app = FastAPI()
 logger.add(sys.stdout, colorize=True)
+
+
+@app.on_event("startup")
+async def startup():
+    async with engine.begin() as conn:
+        await conn.run_sync(models.Base.metadata.cerate_all)
+
+
+@app.on_event("shutdown")
+async def startup():
+    await session.close()
+    await engine.dispose()
 
 
 @app.get("/")
