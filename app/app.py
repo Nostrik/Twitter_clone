@@ -14,8 +14,9 @@ logger.add(sys.stdout, colorize=True)
 
 @app.on_event("startup")
 async def startup():
-    async with engine.begin() as conn:
-        await conn.run_sync(models.Base.metadata.cerate_all)
+    # async with engine.begin() as conn:
+    #     await conn.run_sync(models.Base.metadata.create_all)
+    pass
 
 
 @app.on_event("shutdown")

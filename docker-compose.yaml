@@ -14,7 +14,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: admin
-#      POSTGRES_PASSWORD: be4D8y#@!
+      POSTGRES_PASSWORD: admin
 
   api:
     build: ./app/.
