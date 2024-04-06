@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 from typing import Union
 from fastapi import FastAPI, Request, Header, HTTPException
 from loguru import logger
@@ -14,9 +15,10 @@ logger.add(sys.stdout, colorize=True)
 
 @app.on_event("startup")
 async def startup():
-    # async with engine.begin() as conn:
-    #     await conn.run_sync(models.Base.metadata.create_all)
-    pass
+    time.sleep(1)
+    async with engine.begin() as conn:
+        await conn.run_sync(models.Base.metadata.drop_all)
+        await conn.run_sync(models.Base.metadata.create_all)
 
 
 @app.on_event("shutdown")
