@@ -49,6 +49,6 @@ async def start_page(api_key: str=None):
 
 @app.get("/api/tweets")
 async def get_tweets(request: Request):
-    request_dict = dict(request.headers)
+    request_dict = dict(request.values())
     pprint(request_dict)
     pass

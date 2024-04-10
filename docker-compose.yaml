@@ -18,7 +18,8 @@ services:
 
   api:
     build: ./app/.
-    command: uvicorn app:app --host api --port 8000
+#    command: uvicorn app:app --host api --port 8000
+    command: sh -c "ls ./app | entr -r uvicorn app:app --host api --port 8000"
 #    tty: true
     volumes:
       - ./media:/app/media
