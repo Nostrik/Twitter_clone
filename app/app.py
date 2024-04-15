@@ -42,13 +42,19 @@ async def start_page(api_key: str=None):
             "followers": []
         }
     }
-    logger.debug("CHECK LOGS")
+    # logger.debug("CHECK LOGS")
     # return {"tweet_data": "tweet_request.tweet_data", "tweet_media_ids": "tweet_request.tweet_media_ids"}
     return test_user
 
 
+@app.post("/api/tweets")
+async def get_tweets(data: dict):
+    tweet_data = data['tweet_data']
+    tweet_media_ids = data['tweet_media_ids']
+    print(data)
+    pass
+
+
 @app.get("/api/tweets")
-async def get_tweets(request: Request):
-    request_dict = dict(request.values())
-    pprint(request_dict)
+async def tweets():
     pass

@@ -1,9 +1,10 @@
 FROM python:3.11
 LABEL authors="maksim"
 
-RUN apt-get update && apt-get upgrade && apt-get install -y python3-dev \
-    && rm -rf /var/lib/apt/lists/* \
-RUN apt-get update && apt-get install -y entr
+RUN apt-get update
+RUN apt-get upgrade -y
+RUN apt-get install -y python3-dev
+RUN rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /app/
 RUN pip install -r /app/requirements.txt
