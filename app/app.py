@@ -52,9 +52,9 @@ async def get_tweets(data: dict):
     tweet_data = data['tweet_data']
     tweet_media_ids = data['tweet_media_ids']
     print(data)
-    pass
+    return {'result': True, 'tweet_id': 1}
 
 
 @app.get("/api/tweets")
 async def tweets():
-    pass
+    return {'tweet_data': 'Hello'}
