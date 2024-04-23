@@ -12,6 +12,8 @@ from database import engine, session
 app = FastAPI()
 logger.add(sys.stdout, colorize=True)
 
+TEST_DATA = {}
+
 
 @app.on_event("startup")
 async def startup():
@@ -49,12 +51,28 @@ async def start_page(api_key: str=None):
 
 @app.post("/api/tweets")
 async def get_tweets(data: dict):
+    global TEST_DATA
     tweet_data = data['tweet_data']
     tweet_media_ids = data['tweet_media_ids']
+    TEST_DATA['tweet_data'] = tweet_data
+    TEST_DATA['tweet_media_ids'] = tweet_media_ids
     print(data)
     return {'result': True, 'tweet_id': 1}
 
 
 @app.get("/api/tweets")
 async def tweets():
-    return {'tweet_data': 'Hello'}
+    global TEST_DATA
+    ans = {
+        "result": "true",
+        "tweets": [
+            {
+                "id": 6,
+                "content": TEST_DATA['tweet_data'],
+                "attachment": [
+                    ""
+                ]
+            }
+        ]
+    }
+    return ans
