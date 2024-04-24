@@ -44,8 +44,6 @@ async def start_page(api_key: str=None):
             "followers": []
         }
     }
-    # logger.debug("CHECK LOGS")
-    # return {"tweet_data": "tweet_request.tweet_data", "tweet_media_ids": "tweet_request.tweet_media_ids"}
     return test_user
 
 
@@ -56,19 +54,21 @@ async def get_tweets(data: dict):
     tweet_media_ids = data['tweet_media_ids']
     TEST_DATA['tweet_data'] = tweet_data
     TEST_DATA['tweet_media_ids'] = tweet_media_ids
-    print(data)
     return {'result': True, 'tweet_id': 1}
 
 
 @app.get("/api/tweets")
 async def tweets():
     global TEST_DATA
+    a = ''
+    if not TEST_DATA['tweet_data']:
+        a = 'none'
     ans = {
         "result": "true",
         "tweets": [
             {
                 "id": 6,
-                "content": TEST_DATA['tweet_data'],
+                "content": a,
                 "attachment": [
                     ""
                 ]
@@ -76,3 +76,8 @@ async def tweets():
         ]
     }
     return ans
+
+
+@app.post("/api/medias")
+async def media_upload(data: dict):
+    pprint(data)
