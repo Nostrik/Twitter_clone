@@ -1,8 +1,9 @@
 import json
 import sys
 import time
+import os
 from typing import Union
-from fastapi import FastAPI, Request, Header, HTTPException
+from fastapi import FastAPI, Request, Header, HTTPException, File, UploadFile
 from loguru import logger
 from pprint import pprint
 
@@ -60,17 +61,14 @@ async def get_tweets(data: dict):
 @app.get("/api/tweets")
 async def tweets():
     global TEST_DATA
-    a = ''
-    if not TEST_DATA['tweet_data']:
-        a = 'none'
     ans = {
         "result": "true",
         "tweets": [
             {
                 "id": 6,
-                "content": a,
+                "content": TEST_DATA['tweet_data'],
                 "attachment": [
-                    ""
+                    TEST_DATA['image']
                 ]
             }
         ]
@@ -79,5 +77,11 @@ async def tweets():
 
 
 @app.post("/api/medias")
-async def media_upload(data: dict):
-    pprint(data)
+async def media_upload(file: UploadFile = File(...)):
+    global TEST_DATA
+    save_path = os.path.join("media", file.filename)
+    with open(save_path, "wb") as image:
+        content = await file.read()
+        image.write(content)
+    TEST_DATA['image'] = save_path
+    return {"filename": file.filename, "save_path": save_path}
