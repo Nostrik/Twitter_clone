@@ -1,3 +1,4 @@
+import datetime
 import json
 import sys
 import time
@@ -36,7 +37,7 @@ def read_root():
 
 
 @app.get("/api/users/me")
-async def start_page(api_key: str=None):
+async def start_page():
     test_user = {
         "result": "true",
         "user": {
@@ -51,10 +52,16 @@ async def start_page(api_key: str=None):
 @app.post("/api/tweets")
 async def get_tweets(data: dict):
     global TEST_DATA
-    tweet_data = data['tweet_data']
-    tweet_media_ids = data['tweet_media_ids']
-    TEST_DATA['tweet_data'] = tweet_data
-    TEST_DATA['tweet_media_ids'] = tweet_media_ids
+    # tweet_data = data['tweet_data']
+    # tweet_media_ids = data['tweet_media_ids']
+    # TEST_DATA['tweet_data'] = tweet_data
+    # TEST_DATA['tweet_media_ids'] = tweet_media_ids
+    new_tweet = models.Tweet(
+        text=data['tweet_data'],
+        created_at=datetime.datetime.now(),
+    )
+    await session.add(new_tweet)
+    await session.commit()
     return {'result': True, 'tweet_id': 1}
 
 
@@ -66,10 +73,15 @@ async def tweets():
         "tweets": [
             {
                 "id": 6,
-                "content": TEST_DATA['tweet_data'],
-                "attachment": [
-                    TEST_DATA['image']
-                ]
+                "content": 'test_img',
+                "attachments": [
+                    'media/myworkdocker.jpg'
+                ],
+                "author": {
+                    "id": 1,
+                    "name": "user with key test"
+                },
+                "likes": []
             }
         ]
     }
@@ -80,6 +92,7 @@ async def tweets():
 async def media_upload(file: UploadFile = File(...)):
     global TEST_DATA
     save_path = os.path.join("media", file.filename)
+    # save_path = file.filename
     with open(save_path, "wb") as image:
         content = await file.read()
         image.write(content)
