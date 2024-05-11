@@ -60,15 +60,12 @@ async def get_tweets(data: dict):
 @app.get("/api/tweets")
 async def tweets():
     global TEST_DATA
-    a = ''
-    if not TEST_DATA['tweet_data']:
-        a = 'none'
     ans = {
         "result": "true",
         "tweets": [
             {
                 "id": 6,
-                "content": a,
+                "content": TEST_DATA['tweet_data'],
                 "attachment": [
                     ""
                 ]
