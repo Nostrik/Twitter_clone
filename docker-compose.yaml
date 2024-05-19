@@ -33,7 +33,8 @@ services:
   server:
     build: ./server/.
     volumes:
-      - media:/usr/share/nginx/html/static/images
+#      - media:/usr/share/nginx/html/static/images
+      - ./media:/usr/share/nginx/html/media
       - ./server/static/:/usr/share/nginx/html/static
     networks:
       twitter_clone_network:
