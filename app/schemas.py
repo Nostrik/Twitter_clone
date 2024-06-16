@@ -1,8 +1,8 @@
-from pydantic import Basemodel
+from pydantic import BaseModel
 from datetime import datetime
 
 
-class BaseTweet(Basemodel):
+class BaseTweet(BaseModel):
     id: int
     text: str
     created_at: datetime

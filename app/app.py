@@ -68,6 +68,7 @@ async def start_page():
 
 @app.post("/api/tweets")
 async def add_tweet(tweet: schemas.TweetIn):
+    logger.debug(tweet)
     new_tweet = models.Tweet(**tweet.dict())
     async with session.begin():
         session.add(new_tweet)
