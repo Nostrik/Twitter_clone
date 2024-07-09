@@ -16,6 +16,34 @@ app = FastAPI()
 logger.add(sys.stdout, colorize=True)
 
 TEST_DATA = {}
+TWEETS_DATA = {
+    "result": "true",
+    "tweets": [
+        {
+            "id": 1,
+            "content": "second text",
+            "attachments": [
+                "media/myworkdocker.jpg"
+            ],
+            "author": {
+                "id": 1,
+                "name": "second user"
+            },
+            "likes": []
+        },
+{
+            "id": 2,
+            "content": "first text",
+            "attachments": [
+            ],
+            "author": {
+                "id": 2,
+                "name": "first user"
+            },
+            "likes": []
+        }
+    ]
+}
 
 
 @app.on_event("startup")
@@ -77,32 +105,16 @@ async def add_tweet(tweet: schemas.TweetIn):
 
 @app.get("/api/tweets")
 async def tweets():
-    global TEST_DATA
-    ans = {
-        "result": "true",
-        "tweets": [
-            {
-                "id": 6,
-                "content": 'test_img',
-                "attachments": [
-                    'media/myworkdocker.jpg'
-                ],
-                "author": {
-                    "id": 1,
-                    "name": "user with key test"
-                },
-                "likes": []
-            }
-        ]
-    }
+    global TWEETS_DATA
+    ans = TWEETS_DATA
     return ans
 
 
 @app.post("/api/medias")
 async def media_upload(file: UploadFile = File(...)):
     global TEST_DATA
-    save_path = os.path.join("media", file.filename)
-    # save_path = file.filename
+    # save_path = os.path.join("media", file.filename)
+    save_path = file.filename
     with open(save_path, "wb") as image:
         content = await file.read()
         image.write(content)
