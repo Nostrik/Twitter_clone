@@ -19,4 +19,4 @@ class Image(Base):
     id = Column(Integer, primary_key=True)
     created_at = Column(DateTime)
     path = Column(String)
-    tweet =relationship("Tweet", back_populates="image")
+    tweet = relationship("Tweet", back_populates="image")

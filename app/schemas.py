@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from datetime import datetime
+from typing import List
 
 
 class BaseTweet(BaseModel):
@@ -9,5 +10,6 @@ class BaseTweet(BaseModel):
     image_id: int
 
 
-class TweetIn(BaseTweet):
-    ...
+class TweetIn(BaseModel):
+    tweet_data: str
+    tweet_media_ids: List
