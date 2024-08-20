@@ -11,11 +11,13 @@ from pprint import pprint
 import models
 import schemas
 from database import engine, session
+from handlers import TWEETS_DATA
 
 app = FastAPI()
 logger.add(sys.stdout, colorize=True)
 
-TEST_DATA = {}
+
+tweets_data = TWEETS_DATA
 
 
 @app.on_event("startup")
@@ -77,24 +79,8 @@ async def add_tweet(tweet: schemas.TweetIn):
 
 @app.get("/api/tweets")
 async def tweets():
-    global TEST_DATA
-    ans = {
-        "result": "true",
-        "tweets": [
-            {
-                "id": 6,
-                "content": 'test_img',
-                "attachments": [
-                    'media/myworkdocker.jpg'
-                ],
-                "author": {
-                    "id": 1,
-                    "name": "user with key test"
-                },
-                "likes": []
-            }
-        ]
-    }
+    global tweets_data
+    ans = tweets_data
     return ans
 
 
@@ -102,7 +88,6 @@ async def tweets():
 async def media_upload(file: UploadFile = File(...)):
     global TEST_DATA
     save_path = os.path.join("media", file.filename)
-    # save_path = file.filename
     with open(save_path, "wb") as image:
         content = await file.read()
         image.write(content)
