@@ -9,6 +9,7 @@ class Tweet(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     text = Column(String)
     created_at = Column(DateTime)
+    user_id = Column(Integer)
     image_id = Column(Integer, ForeignKey('images.id'))
     image = relationship('Image', back_populates="tweet", uselist=False)
 

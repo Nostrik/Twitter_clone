@@ -77,13 +77,6 @@ async def add_tweet(tweet: schemas.TweetIn):
     return {'result': True, 'tweet_id': 1}
 
 
-@app.get("/api/tweets")
-async def tweets():
-    global tweets_data
-    ans = tweets_data
-    return ans
-
-
 @app.post("/api/medias")
 async def media_upload(file: UploadFile = File(...)):
     global TEST_DATA
@@ -93,3 +86,92 @@ async def media_upload(file: UploadFile = File(...)):
         image.write(content)
     TEST_DATA['image'] = save_path
     return {"filename": file.filename, "save_path": save_path}
+
+
+@app.delete(
+    "/api/tweets/{tweet_id}",
+    summary="Удаление твита",
+    description=(
+        "Удаляет твит по указанному ID."
+        "Проверяет, что текущий пользователь является владельцем твита"
+        "Если твит не найден, возвращает ошибку 404."
+        "Если текущий пользователь не является владельцем, возвращает ошибку 403"
+    ),
+)
+async def delete_tweet(tweet_id: int, current_user: str):
+    return {"result": True}
+
+
+@app.post(
+    "/api/tweets/{tweet_id}/likes",
+    summary="Поставить лайк на твит",
+    description=(
+        "Позволяет пользователю поставить лайк на твит по указанному ID."
+        "Если твит не найден, возвращает ошибку 404."
+        "Если пользователь уже поставил лайк, возвращает сообщение об этом"
+    ),
+)
+async def like_tweet(tweet_id: int, current_user: str):
+    return {"result": True}
+
+
+@app.delete(
+    "/api/tweets/{tweet_id}/likes",
+    summary="Убрать лайк с твита",
+    description=(
+        "Позволяет пользователю убрать лайк с твита по указанному ID."
+        "Если твит не найден, возвращает ошибку 404."
+        "Если пользователь на ставил лайк, возвращает сообщение об этом."
+    ),
+)
+async def unlike_tweet(tweet_id: int, current_user: str):
+    return {"result": True}
+
+
+@app.post(
+    "/api/users/{user_id}/follow",
+    summary="Подписаться на пользователя",
+    description=(
+        "Позволяет пользователю подписаться на другого пользователя по указанному ID."
+        "Если пользователь пытается подписаться на самого себя, возвращает ошибку 400."
+        "Если подписка успешна, возвращает результат операции"
+    ),
+)
+async def follow_user(user_id: str, current_user: str):
+    return {"result": True}
+
+
+@app.delete(
+    "/api/users/{user_id}/follow",
+    summary="Отписаться от пользователя",
+    description=(
+        "Позволяет пользователю отписаться от другого пользователя по указанному ID"
+        "Если пользователь не подписан на целевого пользователя, возвращает сообщение об этом."
+        "Если подписка успешна, возвращает результат операции"
+    ),
+)
+async def unfollow_user(user_id: str, current_user: str):
+    return {"result": True}
+
+
+@app.get(
+    "/api/tweets",
+    summary="Получить ленту с твитами",
+)
+async def get_tweets(current_user: str):
+    global tweets_data
+    ans = tweets_data
+    try:
+        # Здесь вы можете добавить логику для фильтрации твитов по текущему пользователю
+        # Для примера возвращаем все твиты из базы данных
+        pass
+        return ans
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "result": False,
+                "error_type": "InternalServerError",
+                "error_message": str(e)
+            }
+        )

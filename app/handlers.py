@@ -1,3 +1,5 @@
+from models import Tweet
+
 # GET /api/tweets
 TWEETS_DATA = {
     "result": "true",
@@ -110,3 +112,9 @@ api_users_id_9 = {
         ]
     }
 }
+
+# Пример базы данных твитов
+tweets_db = [
+    Tweet(id=1, user_id=1, text="Hello World!"),
+    Tweet(id=2, user_id=2, text="FastAPI is great!"),
+]
