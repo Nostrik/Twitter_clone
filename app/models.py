@@ -1,6 +1,13 @@
 from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 from database import Base
+from pydantic import BaseModel
+from typing import List, Optional
+
+
+class TweetCreate(BaseModel):
+    tweet_data: str
+    tweet_media_ids: Optional[List[int]] = None
 
 
 class Tweet(Base):

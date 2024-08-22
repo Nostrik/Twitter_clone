@@ -53,28 +53,23 @@ async def start_page():
 
 
 # @app.post("/api/tweets")
-# async def get_tweets(data: dict):
-#     global TEST_DATA
-#     # tweet_data = data['tweet_data']
-#     # tweet_media_ids = data['tweet_media_ids']
-#     # TEST_DATA['tweet_data'] = tweet_data
-#     # TEST_DATA['tweet_media_ids'] = tweet_media_ids
-#     new_tweet = models.Tweet(
-#         text=data['tweet_data'],
-#         created_at=datetime.datetime.now(),
-#     )
-#     await session.add(new_tweet)
-#     await session.commit()
+# async def add_tweet(tweet: schemas.TweetIn):
+#     logger.debug(tweet)
+#     new_tweet = models.Tweet(**tweet.dict())
+#     async with session.begin():
+#         session.add(new_tweet)
 #     return {'result': True, 'tweet_id': 1}
-
-
-@app.post("/api/tweets")
-async def add_tweet(tweet: schemas.TweetIn):
-    logger.debug(tweet)
-    new_tweet = models.Tweet(**tweet.dict())
-    async with session.begin():
-        session.add(new_tweet)
-    return {'result': True, 'tweet_id': 1}
+@app.post(
+    "/api/tweets",
+    summary="Создание нового твита",
+    description="Создает новый твит с текстом и необязательными медиафайлами"
+    "Требуется действующий Api ключ для авторизации",
+    response_description="Результат создания нового твита с идентификатором нового твита"
+)
+async def create_tweet(api_key: str, tweet: models.TweetCreate):
+    if api_key != "valid_api_key":
+        raise HTTPException(status_code=403, detail="Invalid API key")
+    return {"result": True, "tweet_id": 1}
 
 
 @app.post("/api/medias")
@@ -158,13 +153,12 @@ async def unfollow_user(user_id: str, current_user: str):
     "/api/tweets",
     summary="Получить ленту с твитами",
 )
-async def get_tweets(current_user: str):
+async def get_tweets():
     global tweets_data
     ans = tweets_data
     try:
         # Здесь вы можете добавить логику для фильтрации твитов по текущему пользователю
         # Для примера возвращаем все твиты из базы данных
-        pass
         return ans
     except Exception as e:
         raise HTTPException(
