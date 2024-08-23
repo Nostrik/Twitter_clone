@@ -1,5 +1,5 @@
 import datetime
-import json
+import asyncio
 import sys
 import time
 import os
@@ -10,7 +10,7 @@ from pprint import pprint
 
 import models
 import schemas
-from database import engine, session
+from database import engine, session, Base
 from handlers import TWEETS_DATA
 
 app = FastAPI()
@@ -22,10 +22,10 @@ tweets_data = TWEETS_DATA
 
 @app.on_event("startup")
 async def startup():
-    time.sleep(1)
+    await asyncio.sleep(1)
     async with engine.begin() as conn:
-        await conn.run_sync(models.Base.metadata.drop_all)
-        await conn.run_sync(models.Base.metadata.create_all)
+        await conn.run_sync(Base.metadata.drop_all)
+        # await conn.run_sync(Base.metadata.create_all)
 
 
 @app.on_event("shutdown")
@@ -66,13 +66,24 @@ async def start_page():
     "Требуется действующий Api ключ для авторизации",
     response_description="Результат создания нового твита с идентификатором нового твита"
 )
-async def create_tweet(api_key: str, tweet: models.TweetCreate):
-    if api_key != "valid_api_key":
-        raise HTTPException(status_code=403, detail="Invalid API key")
+async def create_tweet(tweet: schemas.TweetCreate):
+    # if api_key != "valid_api_key":
+    #     raise HTTPException(status_code=403, detail="Invalid API key")
+    new_tweet = models.Tweet(
+        text=tweet.tweet_data,
+        created_at=datetime.datetime.now(),
+        user_id=1,
+
+    )
+    print(tweet)
     return {"result": True, "tweet_id": 1}
 
 
-@app.post("/api/medias")
+@app.post(
+    "/api/medias",
+    summary="Загрузка файлов из твита",
+    description="Загрузка происходит через отправку формы"
+)
 async def media_upload(file: UploadFile = File(...)):
     global TEST_DATA
     save_path = os.path.join("media", file.filename)
