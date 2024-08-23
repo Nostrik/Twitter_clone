@@ -12,4 +12,4 @@ async_session = sessionmaker(
     engine, expire_on_commit=False, class_=AsyncSession
 )
 
-session = async_session()
+# session = async_session()

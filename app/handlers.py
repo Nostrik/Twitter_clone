@@ -1,3 +1,6 @@
+from models import Tweet
+
+# GET /api/tweets
 TWEETS_DATA = {
     "result": "true",
     "tweets": [
@@ -39,3 +42,79 @@ TWEETS_DATA = {
         }
     ]
 }
+
+api_tweets_ans_1 = {
+    "result": True,
+    "tweet_id": 1,
+}
+
+api_medias_2 = {
+    "result": True,
+    "media_id": 1,
+}
+
+api_tweets_id_3 = {
+    "result": True,
+}
+
+api_tweets_id_likes = {
+    "result": True,
+}
+
+api_tweets_id_likes_4 = {
+    "result": True,
+}
+
+api_users_id_follow_5 = {
+    "result": True,
+}
+
+api_users_id_follow_6 = {
+    "result": True,
+}
+
+api_users_me_8 = {
+    "result": True,
+    "user": {
+        "id": 1,
+        "name": "str",
+        "folowers": [
+            {
+                "id": "int",
+                "name": "str"
+            },
+        ],
+        "folowing": [
+            {
+                "id": "int",
+                "name": "str"
+            },
+        ]
+    }
+}
+
+api_users_id_9 = {
+    "result": True,
+    "user": {
+        "id": "int",
+        "name": "str",
+        "folowers": [
+            {
+                "id": "int",
+                "name": "str"
+            }
+        ],
+        "folowing": [
+            {
+                "id": "int",
+                "name": "str"
+            }
+        ]
+    }
+}
+
+# Пример базы данных твитов
+tweets_db = [
+    Tweet(id=1, user_id=1, text="Hello World!"),
+    Tweet(id=2, user_id=2, text="FastAPI is great!"),
+]
