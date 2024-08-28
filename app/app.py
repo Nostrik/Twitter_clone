@@ -1,37 +1,46 @@
 import datetime
 import asyncio
 import sys
-import time
 import os
-from typing import Union
-from fastapi import FastAPI, Request, Header, HTTPException, File, UploadFile
-from loguru import logger
-from pprint import pprint
 
-from models import User
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile
+from loguru import logger
+
+import models
 import schemas
-from database import engine, async_session, Base
+from database import engine, async_session, Base, AsyncSession
 from handlers import TWEETS_DATA
 
 app = FastAPI()
-logger.add(sys.stdout, colorize=True)
-
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="<green>{level}</green>:     {message}", colorize=False)
 tweets_data = TWEETS_DATA
+
+
+async def get_db() -> AsyncSession:
+    """"
+    Функция для получения асинхронной сессии базы данных
+    """
+    logger.info("Get AsyncSession")
+    async with async_session() as session:
+        yield session
 
 
 @app.on_event("startup")
 async def startup():
     await asyncio.sleep(1)
     async with engine.begin() as conn:
+        logger.info("Drop all tables")
         await conn.run_sync(Base.metadata.drop_all)
+        logger.info("Create all tables")
         await conn.run_sync(Base.metadata.create_all)
-
-        async with async_session() as session:
-            async with session.begin():
-                session.add_all(
-                    User(username='U1'),
-                )
-            await session.commit()
+        # logger.info("Create default Users")
+        # async with async_session() as session:
+        #     async with session.begin():
+        #         session.add(
+        #             User(username='U1', created_at=datetime.datetime.now()),
+        #         )
+        #     await session.commit()
 
 
 @app.on_event("shutdown")
@@ -39,12 +48,27 @@ async def startup():
     async with async_session() as session:
         async with session.begin():
             await session.close()
+            logger.info("Session close")
     await engine.dispose()
+    logger.info("Engine dispose")
 
 
 @app.get("/")
 def read_root():
     return {"Hello": "World"}
+
+
+@app.post("/api/create_user")
+async def create_user(user: schemas.UserCreate, db: AsyncSession = Depends(get_db)):
+    db_user = models.User(
+        username="First user",
+        created_at=datetime.datetime.now(),
+    )
+    db.add(db_user)
+    await db.commit()
+    await db.refresh(db_user)
+    logger.info("Create user func")
+    return db_user
 
 
 @app.get("/api/users/me")
