@@ -59,14 +59,18 @@ def read_root():
 
 
 @app.post("/api/create_user")
-async def create_user(user: schemas.UserCreate, db: AsyncSession = Depends(get_db)):
+async def create_user(user: schemas.UserCreate, session: AsyncSession = Depends(get_db)):
     db_user = models.User(
         username="First user",
         created_at=datetime.datetime.now(),
     )
-    db.add(db_user)
-    await db.commit()
-    await db.refresh(db_user)
+    db_user = models.User(
+        username=user.username,
+        created_at=datetime.datetime.now(),
+    )
+    session.add(db_user)
+    await session.commit()
+    await session.refresh(db_user)
     logger.info("Create user func")
     return db_user
 
