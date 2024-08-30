@@ -1,46 +1,78 @@
 import datetime
 import asyncio
 import sys
-import time
 import os
-from typing import Union
-from fastapi import FastAPI, Request, Header, HTTPException, File, UploadFile, Depends
-from loguru import logger
-from pprint import pprint
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import User
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile
+from loguru import logger
+
+import models
 import schemas
-from database import engine, AsyncSessionLocal, Base
+from database import engine, async_session, Base, AsyncSession
 from handlers import TWEETS_DATA
 
 app = FastAPI()
-logger.add(sys.stdout, colorize=True)
-
+logger.remove()
+logger.add(sys.stderr, level="INFO", format="<green>{level}</green>:     {message}", colorize=False)
 tweets_data = TWEETS_DATA
 
 
-# Создание таблиц в базе данных (если они еще не созданы)
-@app.on_event("startup")
-async def startup():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-
-# Функция для получения асинхронной сессии базы данных
 async def get_db() -> AsyncSession:
-    async with AsyncSessionLocal() as session:
+    """"
+    Функция для получения асинхронной сессии базы данных
+    """
+    logger.info("Get AsyncSession")
+    async with async_session() as session:
         yield session
 
 
+@app.on_event("startup")
+async def startup():
+    await asyncio.sleep(1)
+    async with engine.begin() as conn:
+        logger.info("Drop all tables")
+        await conn.run_sync(Base.metadata.drop_all)
+        logger.info("Create all tables")
+        await conn.run_sync(Base.metadata.create_all)
+        # logger.info("Create default Users")
+        # async with async_session() as session:
+        #     async with session.begin():
+        #         session.add(
+        #             User(username='U1', created_at=datetime.datetime.now()),
+        #         )
+        #     await session.commit()
+
+
 @app.on_event("shutdown")
-async def shutdown():
-    await engine.dispose()  # Закрываем соединения с базой данных
+async def startup():
+    async with async_session() as session:
+        async with session.begin():
+            await session.close()
+            logger.info("Session close")
+    await engine.dispose()
+    logger.info("Engine dispose")
 
 
 @app.get("/")
 def read_root():
     return {"Hello": "World"}
+
+
+@app.post("/api/create_user")
+async def create_user(user: schemas.UserCreate, session: AsyncSession = Depends(get_db)):
+    db_user = models.User(
+        username="First user",
+        created_at=datetime.datetime.now(),
+    )
+    db_user = models.User(
+        username=user.username,
+        created_at=datetime.datetime.now(),
+    )
+    session.add(db_user)
+    await session.commit()
+    await session.refresh(db_user)
+    logger.info("Create user func")
+    return db_user
 
 
 @app.get("/api/users/me")

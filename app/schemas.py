@@ -21,4 +21,4 @@ class TweetCreate(BaseModel):
 
 class UserCreate(BaseModel):
     username: str
-    created_at = None
+    created_at: datetime = None
