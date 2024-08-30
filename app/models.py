@@ -8,6 +8,7 @@ class User(Base):
 
     id = Column(Integer, primary_key=True)
     username = Column(String, nullable=False)
+    api_key = Column(String)
     created_at = Column(DateTime)
     tweets = relationship("Tweet", back_populates="user")  # Связь с твитом
 

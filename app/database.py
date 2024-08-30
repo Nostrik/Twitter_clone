@@ -8,6 +8,6 @@ engine = create_async_engine(DATABASE_URL)
 
 Base = declarative_base()
 
-AsyncSessionLocal = sessionmaker(
+async_session = sessionmaker(
     engine, expire_on_commit=False, class_=AsyncSession
 )
