@@ -20,13 +20,13 @@ class Tweet(Base):
     created_at = Column(DateTime)
     user = relationship("User", back_populates="tweets")
     user_id = Column(Integer, ForeignKey('users.id'))  # Внешний ключ на пользователя
-    # images = relationship("Image", back_populates="tweet", cascade='all, delete-orphan')  # Связь с изображениями
+    images = relationship("Image", back_populates="tweet", cascade='all, delete-orphan')  # Связь с изображениями
 
 
-# class Image(Base):
-#     __tablename__ = 'images'
-#
-#     id = Column(Integer, primary_key=True)
-#     path = Column(String)  # Путь к картинке
-    # tweet_id = Column(Integer, ForeignKey('tweets.id'))  # Внешний ключ на твит
-    # tweet = relationship("Tweet", back_populates="images")  # Обратная связь с твитом
+class Image(Base):
+    __tablename__ = 'images'
+
+    id = Column(Integer, primary_key=True)
+    path = Column(String)  # Путь к картинке
+    tweet_id = Column(Integer, ForeignKey('tweets.id'))  # Внешний ключ на твит
+    tweet = relationship("Tweet", back_populates="images")  # Обратная связь с твитом

@@ -4,13 +4,14 @@ import sys
 import time
 import os
 from typing import Union
-from fastapi import FastAPI, Request, Header, HTTPException, File, UploadFile
+from fastapi import FastAPI, Request, Header, HTTPException, File, UploadFile, Depends
 from loguru import logger
 from pprint import pprint
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import User
 import schemas
-from database import engine, async_session, Base
+from database import engine, AsyncSessionLocal, Base
 from handlers import TWEETS_DATA
 
 app = FastAPI()
@@ -19,27 +20,22 @@ logger.add(sys.stdout, colorize=True)
 tweets_data = TWEETS_DATA
 
 
+# Создание таблиц в базе данных (если они еще не созданы)
 @app.on_event("startup")
 async def startup():
-    await asyncio.sleep(1)
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
 
-        async with async_session() as session:
-            async with session.begin():
-                session.add_all(
-                    User(username='U1'),
-                )
-            await session.commit()
+
+# Функция для получения асинхронной сессии базы данных
+async def get_db() -> AsyncSession:
+    async with AsyncSessionLocal() as session:
+        yield session
 
 
 @app.on_event("shutdown")
-async def startup():
-    async with async_session() as session:
-        async with session.begin():
-            await session.close()
-    await engine.dispose()
+async def shutdown():
+    await engine.dispose()  # Закрываем соединения с базой данных
 
 
 @app.get("/")
