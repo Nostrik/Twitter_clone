@@ -15,6 +15,7 @@ app = FastAPI()
 logger.remove()
 logger.add(sys.stderr, level="INFO", format="<green>{level}</green>:     {message}", colorize=False)
 tweets_data = TWEETS_DATA
+DROP_FIRST = False
 
 
 async def get_db() -> AsyncSession:
@@ -28,12 +29,14 @@ async def get_db() -> AsyncSession:
 
 @app.on_event("startup")
 async def startup():
+    global DROP_FIRST
     await asyncio.sleep(1)
-    async with engine.begin() as conn:
-        logger.info("Drop all tables")
-        await conn.run_sync(Base.metadata.drop_all)
-        logger.info("Create all tables")
-        await conn.run_sync(Base.metadata.create_all)
+    if DROP_FIRST:
+        async with engine.begin() as conn:
+            logger.info("Drop all tables")
+            await conn.run_sync(Base.metadata.drop_all)
+            logger.info("Create all tables")
+            await conn.run_sync(Base.metadata.create_all)
         # logger.info("Create default Users")
         # async with async_session() as session:
         #     async with session.begin():
@@ -55,7 +58,7 @@ async def startup():
 
 @app.get("/")
 def read_root():
-    return {"Hello": "World"}
+    return {"Hello": "FastAPI"}
 
 
 @app.post("/api/create_user")
