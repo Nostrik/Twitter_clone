@@ -3,7 +3,8 @@ import asyncio
 import sys
 import os
 
-from fastapi import FastAPI, Depends, HTTPException, File, UploadFile
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
 import models
@@ -13,7 +14,7 @@ from handlers import TWEETS_DATA
 
 app = FastAPI()
 logger.remove()
-logger.add(sys.stderr, level="INFO", format="<green>{level}</green>:     {message}", colorize=False)
+logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     {message}", colorize=False)
 tweets_data = TWEETS_DATA
 DROP_FIRST = False
 
@@ -23,6 +24,16 @@ async def get_db() -> AsyncSession:
     Функция для получения асинхронной сессии базы данных
     """
     logger.info("Get AsyncSession")
+    async with async_session() as session:
+        yield session
+
+
+@asynccontextmanager
+async def get_db_as():
+    """
+    Функция для получения асинхронной сессии базы данных с использованием асинхронного контекстного менеджера
+    """
+    logger.info("Get AsyncSession with contextmanager")
     async with async_session() as session:
         yield session
 
@@ -37,13 +48,8 @@ async def startup():
             await conn.run_sync(Base.metadata.drop_all)
             logger.info("Create all tables")
             await conn.run_sync(Base.metadata.create_all)
-        # logger.info("Create default Users")
-        # async with async_session() as session:
-        #     async with session.begin():
-        #         session.add(
-        #             User(username='U1', created_at=datetime.datetime.now()),
-        #         )
-        #     await session.commit()
+        async with get_db_as() as session:
+            await create_user(session)
 
 
 @app.on_event("shutdown")
@@ -61,25 +67,21 @@ def read_root():
     return {"Hello": "FastAPI"}
 
 
-@app.post("/api/create_user")
-async def create_user(user: schemas.UserCreate, session: AsyncSession = Depends(get_db)):
+async def create_user(session: AsyncSession):
     db_user = models.User(
         username="First user",
-        created_at=datetime.datetime.now(),
-    )
-    db_user = models.User(
-        username=user.username,
+        api_key="test",
         created_at=datetime.datetime.now(),
     )
     session.add(db_user)
     await session.commit()
     await session.refresh(db_user)
-    logger.info("Create user func")
-    return db_user
+    logger.info("Create user ")
 
 
 @app.get("/api/users/me")
 async def start_page():
+    # logger.debug(f"api_key: {api_key}")
     test_user = {
         "result": "true",
         "user": {
@@ -91,13 +93,6 @@ async def start_page():
     return test_user
 
 
-# @app.post("/api/tweets")
-# async def add_tweet(tweet: schemas.TweetIn):
-#     logger.debug(tweet)
-#     new_tweet = models.Tweet(**tweet.dict())
-#     async with session.begin():
-#         session.add(new_tweet)
-#     return {'result': True, 'tweet_id': 1}
 @app.post(
     "/api/tweets",
     summary="Создание нового твита",
@@ -203,7 +198,8 @@ async def unfollow_user(user_id: str, current_user: str):
     "/api/tweets",
     summary="Получить ленту с твитами",
 )
-async def get_tweets():
+async def get_tweets(api_key: str = Header(default=None)):
+    logger.debug(f"api_key: {api_key}")
     global tweets_data
     ans = tweets_data
     try:
