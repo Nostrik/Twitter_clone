@@ -9,7 +9,7 @@ from loguru import logger
 
 import models
 import schemas
-from database import engine, async_session, Base, AsyncSession
+from database import engine, async_session, Base, AsyncSession, select
 from handlers import TWEETS_DATA
 
 app = FastAPI()
@@ -86,7 +86,7 @@ async def start_page():
         "result": "true",
         "user": {
             "id": 1,
-            "name": "Max",
+            "name": "First user",
             "followers": []
         }
     }
@@ -100,17 +100,33 @@ async def start_page():
     "Требуется действующий Api ключ для авторизации",
     response_description="Результат создания нового твита с идентификатором нового твита"
 )
-async def create_tweet(tweet: schemas.TweetCreate):
+async def create_tweet(
+        tweet: schemas.TweetCreate,
+        api_key: str = Header(default=None),
+):
     # if api_key != "valid_api_key":
     #     raise HTTPException(status_code=403, detail="Invalid API key")
-    new_tweet = models.Tweet(
-        text=tweet.tweet_data,
-        created_at=datetime.datetime.now(),
-        user_id=1,
+    # Сначала находим пользователя
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            user = result.scalars().first()
+    # Создаем новый твит
+        new_tweet = models.Tweet(
+            text=tweet.tweet_data,
+            created_at=datetime.datetime.now(),
+            user_id=user.id,
 
-    )
-    print(tweet)
-    return {"result": True, "tweet_id": 1}
+        )
+        session.add(new_tweet)
+        await session.commit()  # Здесь ID будет автоматически присвоен
+        tweet_id = new_tweet.id
+    # logger.debug(user.id)
+    # logger.debug(api_key)
+    # logger.debug(tweet.tweet_data)
+    # logger.debug(tweet.tweet_media_ids)
+
+    return {"result": True, "tweet_id": tweet_id}
 
 
 @app.post(
@@ -199,7 +215,7 @@ async def unfollow_user(user_id: str, current_user: str):
     summary="Получить ленту с твитами",
 )
 async def get_tweets(api_key: str = Header(default=None)):
-    logger.debug(f"api_key: {api_key}")
+    # logger.debug(f"api_key: {api_key}")
     global tweets_data
     ans = tweets_data
     try:
