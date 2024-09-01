@@ -124,7 +124,7 @@ async def create_tweet(
     # logger.debug(user.id)
     # logger.debug(api_key)
     # logger.debug(tweet.tweet_data)
-    # logger.debug(tweet.tweet_media_ids)
+    logger.debug(tweet.tweet_media_ids)
 
     return {"result": True, "tweet_id": tweet_id}
 
@@ -134,13 +134,14 @@ async def create_tweet(
     summary="Загрузка файлов из твита",
     description="Загрузка происходит через отправку формы"
 )
-async def media_upload(file: UploadFile = File(...)):
-    global TEST_DATA
+async def media_upload(file: UploadFile = File(...), api_key: str = Header(default=None)):
     save_path = os.path.join("media", file.filename)
     with open(save_path, "wb") as image:
         content = await file.read()
         image.write(content)
-    TEST_DATA['image'] = save_path
+    # TEST_DATA['image'] = save_path
+    logger.debug(api_key)
+    logger.debug(save_path)
     return {"filename": file.filename, "save_path": save_path}
 
 
