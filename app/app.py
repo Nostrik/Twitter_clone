@@ -142,7 +142,13 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
     # TEST_DATA['image'] = save_path
     logger.debug(api_key)
     logger.debug(save_path)
-    return {"filename": file.filename, "save_path": save_path}
+    new_image = models.Image(
+        path=save_path,
+    )
+    async with async_session() as session:
+        async with session.begin():
+            session.add(new_image)
+    return {"result": True, "media_id": new_image.id}
 
 
 @app.delete(
