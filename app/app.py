@@ -115,6 +115,7 @@ async def create_tweet(
         new_tweet = models.Tweet(
             text=tweet.tweet_data,
             created_at=datetime.datetime.now(),
+            images=tweet.tweet_media_ids,
             user_id=user.id,
 
         )
@@ -124,7 +125,7 @@ async def create_tweet(
     # logger.debug(user.id)
     # logger.debug(api_key)
     # logger.debug(tweet.tweet_data)
-    logger.debug(tweet.tweet_media_ids)
+    logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
 
     return {"result": True, "tweet_id": tweet_id}
 
@@ -141,7 +142,7 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
         image.write(content)
     # TEST_DATA['image'] = save_path
     logger.debug(api_key)
-    logger.debug(save_path)
+    logger.debug(f"save_path: {save_path}")
     new_image = models.Image(
         path=save_path,
     )
