@@ -19,7 +19,7 @@ app = FastAPI()
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     {message}", colorize=False)
 tweets_data = TWEETS_DATA
-DROP_FIRST = False
+DROP_FIRST = True
 
 
 async def get_db() -> AsyncSession:
@@ -129,7 +129,6 @@ async def create_tweet(
     # logger.debug(api_key)
     # logger.debug(tweet.tweet_data)
     logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
-
     return {"result": True, "tweet_id": tweet_id}
 
 
