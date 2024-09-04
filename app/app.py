@@ -17,9 +17,9 @@ from handlers import TWEETS_DATA
 
 app = FastAPI()
 logger.remove()
-logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     {message}", colorize=False)
+logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     [ {function} ] {message}", colorize=False)
 tweets_data = TWEETS_DATA
-DROP_FIRST = True
+DROP_FIRST = False
 
 
 async def get_db() -> AsyncSession:
@@ -114,6 +114,14 @@ async def create_tweet(
         async with session.begin():
             result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
             user = result.scalars().first()
+
+            #  Извлекаем изображение по id
+            # images_list = []
+            # for ex_image in tweet.tweet_media_ids:
+            #     result = session.execute(select(models.Image).filter(models.Image.id == ex_image))
+            #     res_img = result.scalars.first()
+            #     images_list.append(res_img)
+
     # Создаем новый твит
         new_tweet = models.Tweet(
             text=tweet.tweet_data,
