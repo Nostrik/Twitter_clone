@@ -2,6 +2,9 @@ import datetime
 import asyncio
 import sys
 import os
+# import logging
+# logging.basicConfig()
+# logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
@@ -9,7 +12,7 @@ from loguru import logger
 
 import models
 import schemas
-from database import engine, async_session, Base, AsyncSession, select
+from database import engine, async_session, Base, AsyncSession, select, selectinload
 from handlers import TWEETS_DATA
 
 app = FastAPI()
@@ -226,16 +229,17 @@ async def get_tweets(api_key: str = Header(default=None)):
     # logger.debug(f"api_key: {api_key}")
     global tweets_data
     ans = tweets_data
-    try:
-        # Здесь вы можете добавить логику для фильтрации твитов по текущему пользователю
-        # Для примера возвращаем все твиты из базы данных
-        return ans
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail={
-                "result": False,
-                "error_type": "InternalServerError",
-                "error_message": str(e)
-            }
-        )
+    async with async_session() as session:
+        async with session.begin():
+            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            user = query_user.scalars().first()
+            logger.debug(f"user.id: {user.id}")
+            query_tweets = await session.execute(select(models.Tweet).filter(models.Tweet.user_id == user.id))
+            tweets_all = query_tweets.scalars().all()
+            for tweet in tweets_all:
+                logger.debug(f"tweets_text: {tweet.text}")
+                for t_image in tweet.images:
+                    query_image = await session.execute(select(models.Image).filter(models.Image.id == t_image))
+                    image = query_image.scalars().first()
+                    logger.debug(f"image path: {image.path}")
+    return ans
