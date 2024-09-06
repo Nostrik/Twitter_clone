@@ -12,12 +12,13 @@ from loguru import logger
 
 import models
 import schemas
-from database import engine, async_session, Base, AsyncSession, select, selectinload
+from database import engine, async_session, Base, AsyncSession, select, selectinload, delete
 from handlers import TWEETS_DATA
 
 app = FastAPI()
 logger.remove()
-logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     [ {function} ] {message}", colorize=False)
+logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
+                                             "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
 DROP_FIRST = False
 
@@ -112,32 +113,29 @@ async def create_tweet(
     # Сначала находим пользователя
     async with async_session() as session:
         async with session.begin():
+            # Находим юзера по id
             result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
             user = result.scalars().first()
-
-            #  Извлекаем изображение по id
-            # images_list = []
-            # for ex_image in tweet.tweet_media_ids:
-            #     result = session.execute(select(models.Image).filter(models.Image.id == ex_image))
-            #     res_img = result.scalars.first()
-            #     images_list.append(res_img)
-
-    # Создаем новый твит
-        new_tweet = models.Tweet(
-            text=tweet.tweet_data,
-            created_at=datetime.datetime.now(),
-            images=tweet.tweet_media_ids,
-            user_id=user.id,
-
-        )
+            # Извлекаем изображения по id
+            existing_images = await session.execute(
+                select(models.Image).filter(models.Image.id.in_(tweet.tweet_media_ids))
+            )
+            existing_images = existing_images.scalars().all()
+            for im in existing_images:
+                logger.debug(f"image.path: {im.path}")
+            if existing_images:
+                new_tweet = models.Tweet(
+                    text=tweet.tweet_data,
+                    created_at=datetime.datetime.now(),
+                    user_id=user.id,
+                )
+                for image in existing_images:
+                    new_tweet.images.append(image)
         session.add(new_tweet)
         await session.commit()  # Здесь ID будет автоматически присвоен
         tweet_id = new_tweet.id
-    # logger.debug(user.id)
-    # logger.debug(api_key)
-    # logger.debug(tweet.tweet_data)
-    logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
-    return {"result": True, "tweet_id": tweet_id}
+        logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
+        return {"result": True, "tweet_id": tweet_id}
 
 
 @app.post(
@@ -151,7 +149,7 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
         content = await file.read()
         image.write(content)
     # TEST_DATA['image'] = save_path
-    logger.debug(api_key)
+    logger.debug(f"API_KEY: {api_key}")
     logger.debug(f"save_path: {save_path}")
     new_image = models.Image(
         path=save_path,
@@ -173,6 +171,17 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
     ),
 )
 async def delete_tweet(tweet_id: int, current_user: str):
+    logger.debug(f"tweet.id: {tweet_id}")
+    # выбор твита по id
+    async with async_session() as session:
+        async with session.begin():
+            stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
+            result = await session.execute(stmt)
+            tweet = result.scalars_one_or_none()
+            if tweet:
+                await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
+                await session.commit()
+                logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
 
@@ -238,15 +247,35 @@ async def get_tweets(api_key: str = Header(default=None)):
     ans = tweets_data
     async with async_session() as session:
         async with session.begin():
-            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
-            user = query_user.scalars().first()
-            logger.debug(f"user.id: {user.id}")
-            query_tweets = await session.execute(select(models.Tweet).filter(models.Tweet.user_id == user.id))
-            tweets_all = query_tweets.scalars().all()
-            for tweet in tweets_all:
-                logger.debug(f"tweets_text: {tweet.text}")
-                for t_image in tweet.images:
-                    query_image = await session.execute(select(models.Image).filter(models.Image.id == t_image))
-                    image = query_image.scalars().first()
-                    logger.debug(f"image path: {image.path}")
-    return ans
+            query = (
+                select(models.User)
+                .options(selectinload(models.User.tweets).selectinload(models.Tweet.images))
+            )
+            result = await session.execute(query)
+            all_users = result.scalars().all()
+            for user in all_users:
+                logger.debug(f"User id: {user.id}")
+                logger.debug(f"User_name: {user.username}")
+                for tweet in user.tweets:
+                    logger.debug(f"Tweet id: {tweet.id}")
+                    logger.debug(f"Tweet text: {tweet.text}")
+                    for image in tweet.images:
+                        logger.debug(f"Image path: {image.path}")
+    tweets_data = {
+        "result": "true",
+        "tweets": []
+    }
+    for user in all_users:
+        for tweet in user.tweets:
+            tweet_entry = {
+                "id": tweet.id,
+                "content": tweet.text,
+                "attachments": [image.path for image in tweet.images],
+                "author": {
+                    "id": user.id,
+                    "name": user.username,
+                },
+                "likes": []
+            }
+            tweets_data["tweets"].append(tweet_entry)
+    return tweets_data
