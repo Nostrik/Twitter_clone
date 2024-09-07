@@ -170,14 +170,18 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
         "Если текущий пользователь не является владельцем, возвращает ошибку 403"
     ),
 )
-async def delete_tweet(tweet_id: int, current_user: str):
-    logger.debug(f"tweet.id: {tweet_id}")
+async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
+    logger.debug(f"tweet_id: {tweet_id}")
+    logger.debug(f"api_key: {api_key}")
+    tweet_id = int(tweet_id)
     # выбор твита по id
     async with async_session() as session:
         async with session.begin():
+            delete(models.Image).where(models.Image.tweet_id == tweet_id)
+
             stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
             result = await session.execute(stmt)
-            tweet = result.scalars_one_or_none()
+            tweet = result.scalars().one_or_none()
             if tweet:
                 await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
                 await session.commit()
