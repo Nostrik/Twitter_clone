@@ -2,10 +2,12 @@ import datetime
 import asyncio
 import sys
 import os
+
 # import logging
 # logging.basicConfig()
 # logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
+from typing import List
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
@@ -13,7 +15,7 @@ from loguru import logger
 import models
 import schemas
 from database import engine, async_session, Base, AsyncSession, select, selectinload, delete
-from handlers import TWEETS_DATA
+from handlers import TWEETS_DATA, users_data
 
 app = FastAPI()
 logger.remove()
@@ -53,7 +55,7 @@ async def startup():
             logger.info("Create all tables")
             await conn.run_sync(Base.metadata.create_all)
         async with get_db_as() as session:
-            await create_user(session)
+            await create_user(session, users_data)
 
 
 @app.on_event("shutdown")
@@ -71,16 +73,29 @@ def read_root():
     return {"Hello": "FastAPI"}
 
 
-async def create_user(session: AsyncSession):
-    db_user = models.User(
-        username="First user",
-        api_key="test",
-        created_at=datetime.datetime.now(),
-    )
-    session.add(db_user)
+async def create_user(session: AsyncSession, users_data: List):
+    # db_user = models.User(
+    #     username="First user",
+    #     api_key="test",
+    #     created_at=datetime.datetime.now(),
+    # )
+    # session.add(db_user)
+    # await session.commit()
+    # await session.refresh(db_user)
+    # logger.info("Create user ")
+    users = []
+    for user_data in users_data:
+        db_user = models.User(
+            username=user_data['username'],
+            api_key=user_data['api_key'],
+            created_at=datetime.datetime.now(),
+        )
+        users.append(db_user)
+    session.add_all(users)
     await session.commit()
-    await session.refresh(db_user)
-    logger.info("Create user ")
+    for user in users:
+        await session.refresh(user)
+    logger.info("Create users..")
 
 
 @app.get("/api/users/me")
@@ -123,12 +138,12 @@ async def create_tweet(
             existing_images = existing_images.scalars().all()
             for im in existing_images:
                 logger.debug(f"image.path: {im.path}")
+            new_tweet = models.Tweet(
+                text=tweet.tweet_data,
+                created_at=datetime.datetime.now(),
+                user_id=user.id,
+            )
             if existing_images:
-                new_tweet = models.Tweet(
-                    text=tweet.tweet_data,
-                    created_at=datetime.datetime.now(),
-                    user_id=user.id,
-                )
                 for image in existing_images:
                     new_tweet.images.append(image)
         session.add(new_tweet)
@@ -177,14 +192,11 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     # выбор твита по id
     async with async_session() as session:
         async with session.begin():
-            delete(models.Image).where(models.Image.tweet_id == tweet_id)
-
             stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
             result = await session.execute(stmt)
             tweet = result.scalars().one_or_none()
             if tweet:
                 await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
-                await session.commit()
                 logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
@@ -270,6 +282,7 @@ async def get_tweets(api_key: str = Header(default=None)):
         "tweets": []
     }
     for user in all_users:
+        user.tweets.sort(key=lambda tweet: tweet.created_at, reverse=True)
         for tweet in user.tweets:
             tweet_entry = {
                 "id": tweet.id,

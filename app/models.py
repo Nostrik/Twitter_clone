@@ -30,5 +30,5 @@ class Image(Base):
 
     id = Column(Integer, primary_key=True)
     path = Column(String)  # Путь к картинке
-    tweet_id = Column(Integer, ForeignKey('tweets.id'))
+    tweet_id = Column(Integer, ForeignKey('tweets.id', ondelete='CASCADE'))
     tweet = relationship("Tweet", back_populates="images")

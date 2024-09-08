@@ -1,5 +1,11 @@
 from models import Tweet
 
+users_data = [
+    {"username": "First user", "api_key": "test"},
+    {"username": "Second user", "api_key": "test2"},
+    {"username": "Third user", "api_key": "test3"},
+]
+
 # GET /api/tweets
 TWEETS_DATA = {
     "result": "true",
