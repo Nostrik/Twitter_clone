@@ -14,7 +14,7 @@ from loguru import logger
 
 import models
 import schemas
-from database import engine, async_session, Base, AsyncSession, select, selectinload, delete
+from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc
 from handlers import TWEETS_DATA, users_data
 
 app = FastAPI()
@@ -74,15 +74,6 @@ def read_root():
 
 
 async def create_user(session: AsyncSession, users_data: List):
-    # db_user = models.User(
-    #     username="First user",
-    #     api_key="test",
-    #     created_at=datetime.datetime.now(),
-    # )
-    # session.add(db_user)
-    # await session.commit()
-    # await session.refresh(db_user)
-    # logger.info("Create user ")
     users = []
     for user_data in users_data:
         db_user = models.User(
@@ -99,17 +90,43 @@ async def create_user(session: AsyncSession, users_data: List):
 
 
 @app.get("/api/users/me")
-async def start_page():
-    # logger.debug(f"api_key: {api_key}")
-    test_user = {
-        "result": "true",
+async def start_page(api_key: str = Header(default=None)):
+    logger.debug(f"api_key: {api_key}")
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            user = result.scalars().first()
+    if user:
+        answer = {
+            "result": True,
+            "user": {
+                "id": user.id,
+                "name": user.username,
+                "folowers": [],
+            }
+        }
+        return answer
+    logger.error("Invalid API_KEY for Users")
+    # return {"result": False, "error_type": "Authentication", "error_message": "api_key not found"}
+
+
+@app.get("/api/users/{id}")
+async def get_profile_by_id(id: int):
+    async with async_session() as session:
+        async with session.begin():
+            # Находим юзера по id
+            result = await session.execute(select(models.User).filter(models.User.id == id))
+            user = result.scalars().first()
+    answer = {
+        "result": True,
         "user": {
-            "id": 1,
-            "name": "First user",
-            "followers": []
+            "id": user.id,
+            "name": user.username,
+            "followers": [],
+            "following": [],
         }
     }
-    return test_user
+    return answer
 
 
 @app.post(
@@ -259,38 +276,26 @@ async def unfollow_user(user_id: str, current_user: str):
 )
 async def get_tweets(api_key: str = Header(default=None)):
     # logger.debug(f"api_key: {api_key}")
-    global tweets_data
-    ans = tweets_data
     async with async_session() as session:
         async with session.begin():
             query = (
-                select(models.User)
-                .options(selectinload(models.User.tweets).selectinload(models.Tweet.images))
+                select(models.Tweet).options(selectinload(models.Tweet.user),selectinload(models.Tweet.images))
+                .order_by(models.Tweet.created_at.desc())
             )
             result = await session.execute(query)
-            all_users = result.scalars().all()
-            for user in all_users:
-                logger.debug(f"User id: {user.id}")
-                logger.debug(f"User_name: {user.username}")
-                for tweet in user.tweets:
-                    logger.debug(f"Tweet id: {tweet.id}")
-                    logger.debug(f"Tweet text: {tweet.text}")
-                    for image in tweet.images:
-                        logger.debug(f"Image path: {image.path}")
-    tweets_data = {
-        "result": "true",
-        "tweets": []
-    }
-    for user in all_users:
-        user.tweets.sort(key=lambda tweet: tweet.created_at, reverse=True)
-        for tweet in user.tweets:
+            all_tweets = result.scalars().all()
+        tweets_data = {
+            "result": True,
+            "tweets": []
+        }
+        for tweet in all_tweets:
             tweet_entry = {
                 "id": tweet.id,
                 "content": tweet.text,
                 "attachments": [image.path for image in tweet.images],
                 "author": {
-                    "id": user.id,
-                    "name": user.username,
+                    "id": tweet.user.id,
+                    "name": tweet.user.username,
                 },
                 "likes": []
             }
