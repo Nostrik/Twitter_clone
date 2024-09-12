@@ -20,7 +20,6 @@ class Tweet(Base):
     text = Column(String)
     created_at = Column(DateTime)
     user = relationship("User", back_populates="tweets")
-    # images = Column(ARRAY(Integer))
     images = relationship("Image", back_populates="tweet")
     user_id = Column(Integer, ForeignKey('users.id'))  # Внешний ключ на пользователя
 

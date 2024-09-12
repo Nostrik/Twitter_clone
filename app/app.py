@@ -19,7 +19,7 @@ app = FastAPI()
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     [ {function} ] {message}", colorize=False)
 tweets_data = TWEETS_DATA
-DROP_FIRST = False
+DROP_FIRST = True
 
 
 async def get_db() -> AsyncSession:
