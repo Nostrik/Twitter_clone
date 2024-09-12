@@ -11,24 +11,24 @@ class User(Base):
     api_key = Column(String)
     created_at = Column(DateTime)
     tweets = relationship("Tweet", back_populates="user")  # Связь с твитом
-    # following = relationship("Subscription",
-    #                          foreign_keys='Subscription.follower_id',
-    #                          backref="follower",
-    #                          cascade='all, delete-orphan')
-    # follower = relationship("Subscription",
-    #                         foreign_keys='Subscription.followed_id',
-    #                         backref="followed",
-    #                         cascade='all, delete-orphan')
+    followers = relationship("Subscription",
+                            foreign_keys='Subscription.followed_id',
+                            backref="followed_user",
+                            cascade='all, delete-orphan')
+    following = relationship("Subscription",
+                             foreign_keys='Subscription.follower_id',
+                             backref="follower_user",
+                             cascade='all, delete-orphan')
 
 
-# class Subscription(Base):
-#     __tablename__ = 'subscriptions'
-#
-#     id = Column(Integer, primary_key=True)
-#     follower_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-#     followed_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-#     follower = relationship("User", foreign_keys=[follower_id], back_populates="following")
-#     followed = relationship("User", foreign_keys=[followed_id], back_populates="follower")
+class Subscription(Base):
+    __tablename__ = 'subscriptions'
+
+    id = Column(Integer, primary_key=True)
+    follower_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'))
+    followed_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'))
+    follower = relationship("User", foreign_keys=[follower_id], back_populates="following")
+    followed = relationship("User", foreign_keys=[followed_id], back_populates="followers")
 
 
 class Tweet(Base):
