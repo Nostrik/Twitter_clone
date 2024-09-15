@@ -22,7 +22,7 @@ logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
-DROP_FIRST = True
+DROP_FIRST = False
 
 
 async def get_db() -> AsyncSession:
@@ -253,7 +253,16 @@ async def unlike_tweet(tweet_id: int, current_user: str):
         "Если подписка успешна, возвращает результат операции"
     ),
 )
-async def follow_user(user_id: str, current_user: str):
+async def follow_user(user_id: str, api_key: str = Header(default=None)):
+    logger.debug(f"user_id: {user_id}")
+    logger.debug(f"api_key: {api_key}")
+    user_id = int(user_id)
+    async with async_session() as session:
+        async with session.begin():
+            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            current_user = query_user.scalars().first()
+            query_follow_user = await session.execute(select(models.User).filter(models.User.id == user_id))
+            user_follow = query_follow_user.scalars().first()
     return {"result": True}
 
 
