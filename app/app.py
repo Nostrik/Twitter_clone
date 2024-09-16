@@ -14,7 +14,7 @@ from loguru import logger
 
 import models
 import schemas
-from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc
+from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 from handlers import TWEETS_DATA, users_data
 
 app = FastAPI()
@@ -94,15 +94,22 @@ async def start_page(api_key: str = Header(default=None)):
     logger.debug(f"api_key: {api_key}")
     async with async_session() as session:
         async with session.begin():
-            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            # result = await session.execute(select(models.User).filter(models.User.api_key == api_key)
+            #                                .options(selectinload(models.User.followers)))
+            result = await session.execute(
+                select(models.User)
+                .filter(models.User.api_key == api_key)
+                .options(joinedload(models.User.followers).joinedload(models.Subscription.follower)))
             user = result.scalars().first()
     if user:
+        followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
+                          for follower in user.followers]
         answer = {
             "result": True,
             "user": {
                 "id": user.id,
                 "name": user.username,
-                "folowers": [],
+                "folowers": followers_list,
             }
         }
         return answer
@@ -115,15 +122,25 @@ async def get_profile_by_id(id: int):
     async with async_session() as session:
         async with session.begin():
             # Находим юзера по id
-            result = await session.execute(select(models.User).filter(models.User.id == id))
+            result = await session.execute(
+                select(models.User)
+                .filter(models.User.id == id)
+                .options(joinedload(models.User.followers).joinedload(models.Subscription.follower)))
             user = result.scalars().first()
+    followers_list = []
+    following_list = []
+    if user:
+        followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
+                          for follower in user.followers]
+        # following_list = [{"id": follower.following.id, "username": follower.follower.username}
+        #                   for follower in user.following]
     answer = {
         "result": True,
         "user": {
             "id": user.id,
             "name": user.username,
-            "followers": [],
-            "following": [],
+            "followers": followers_list,
+            "following": following_list,
         }
     }
     return answer
@@ -263,6 +280,12 @@ async def follow_user(user_id: str, api_key: str = Header(default=None)):
             current_user = query_user.scalars().first()
             query_follow_user = await session.execute(select(models.User).filter(models.User.id == user_id))
             user_follow = query_follow_user.scalars().first()
+            new_subs = models.Subscription(
+                follower_id=current_user.id,
+                followed_id=user_follow.id,
+            )
+            session.add(new_subs)
+            # await session.commit()
     return {"result": True}
 
 
