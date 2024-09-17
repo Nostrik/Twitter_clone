@@ -94,8 +94,6 @@ async def start_page(api_key: str = Header(default=None)):
     logger.debug(f"api_key: {api_key}")
     async with async_session() as session:
         async with session.begin():
-            # result = await session.execute(select(models.User).filter(models.User.api_key == api_key)
-            #                                .options(selectinload(models.User.followers)))
             result = await session.execute(
                 select(models.User)
                 .filter(models.User.api_key == api_key)
@@ -121,19 +119,22 @@ async def start_page(api_key: str = Header(default=None)):
 async def get_profile_by_id(id: int):
     async with async_session() as session:
         async with session.begin():
-            # Находим юзера по id
             result = await session.execute(
                 select(models.User)
                 .filter(models.User.id == id)
-                .options(joinedload(models.User.followers).joinedload(models.Subscription.follower)))
+                .options(
+                    selectinload(models.User.followers).selectinload(models.Subscription.follower),
+                    selectinload(models.User.following).selectinload(models.Subscription.followed)
+                )
+            )
             user = result.scalars().first()
     followers_list = []
     following_list = []
     if user:
         followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
                           for follower in user.followers]
-        # following_list = [{"id": follower.following.id, "username": follower.follower.username}
-        #                   for follower in user.following]
+        following_list = [{"id": following.followed.id, "username": following.followed.username}
+                          for following in user.following]
     answer = {
         "result": True,
         "user": {
@@ -197,7 +198,6 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
     with open(save_path, "wb") as image:
         content = await file.read()
         image.write(content)
-    # TEST_DATA['image'] = save_path
     logger.debug(f"API_KEY: {api_key}")
     logger.debug(f"save_path: {save_path}")
     new_image = models.Image(
@@ -285,7 +285,6 @@ async def follow_user(user_id: str, api_key: str = Header(default=None)):
                 followed_id=user_follow.id,
             )
             session.add(new_subs)
-            # await session.commit()
     return {"result": True}
 
 
@@ -298,7 +297,29 @@ async def follow_user(user_id: str, api_key: str = Header(default=None)):
         "Если подписка успешна, возвращает результат операции"
     ),
 )
-async def unfollow_user(user_id: str, current_user: str):
+async def unfollow_user(user_id: str, api_key: str = Header(default=None)):
+    logger.debug(f"user_id: {user_id}")
+    logger.debug(f"api_key: {api_key}")
+    user_id = int(user_id)
+    async with async_session() as session:
+        async with session.begin():
+            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            current_user = query_user.scalars().first()
+            query_follow_user = await session.execute(select(models.User).filter(models.User.id == user_id))
+            user_follow = query_follow_user.scalars().first()
+
+            subscription = await session.execute(
+                select(models.Subscription).filter_by(follower_id=current_user.id, followed_id=user_follow.id)
+            )
+            subscription_instance = subscription.scalars().first()
+
+            if subscription_instance:
+                logger.debug(f"catch subscription")
+                await session.delete(subscription_instance)
+                logger.info(f"subscription delete")
+            else:
+                logger.info(f"subscription NOT FOUND")
+
     return {"result": True}
 
 
