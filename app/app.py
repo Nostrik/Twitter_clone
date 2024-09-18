@@ -15,7 +15,7 @@ from loguru import logger
 import models
 import schemas
 from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
-from handlers import TWEETS_DATA, users_data
+from handlers import TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like
 
 app = FastAPI()
 logger.remove()
@@ -244,7 +244,10 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
         "Если пользователь уже поставил лайк, возвращает сообщение об этом"
     ),
 )
-async def like_tweet(tweet_id: int, current_user: str):
+async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
+    user = await get_user_by_api_key(api_key)
+    tweet = await get_tweet_by_id(tweet_id)
+    await create_like(user, tweet)
     return {"result": True}
 
 
@@ -257,7 +260,10 @@ async def like_tweet(tweet_id: int, current_user: str):
         "Если пользователь на ставил лайк, возвращает сообщение об этом."
     ),
 )
-async def unlike_tweet(tweet_id: int, current_user: str):
+async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None)):
+    user = await get_user_by_api_key(api_key)
+    tweet = await get_tweet_by_id(tweet_id)
+    # await delete_like(user, tweet)
     return {"result": True}
 
 
@@ -332,7 +338,9 @@ async def get_tweets(api_key: str = Header(default=None)):
     async with async_session() as session:
         async with session.begin():
             query = (
-                select(models.Tweet).options(selectinload(models.Tweet.user),selectinload(models.Tweet.images))
+                select(models.Tweet).options(selectinload(models.Tweet.user)
+                                             ,selectinload(models.Tweet.images)
+                                             ,selectinload(models.Tweet.likes))
                 .order_by(models.Tweet.created_at.desc())
             )
             result = await session.execute(query)
@@ -350,7 +358,7 @@ async def get_tweets(api_key: str = Header(default=None)):
                     "id": tweet.user.id,
                     "name": tweet.user.username,
                 },
-                "likes": []
+                "likes": [{"user_id:": like.user_id, "name": tweet.user.username} for like in tweet.likes]
             }
             tweets_data["tweets"].append(tweet_entry)
     return tweets_data

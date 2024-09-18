@@ -1,10 +1,55 @@
-from models import Tweet
+import models
+
+from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
 users_data = [
     {"username": "First user", "api_key": "test"},
     {"username": "Second user", "api_key": "test2"},
     {"username": "Third user", "api_key": "test3"},
 ]
+
+
+async def get_user_by_api_key(api_key: str):
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            user = result.scalars().first()
+            return user
+
+
+async def get_tweet_by_id(tweet_id: str):
+    tweet_id = int(tweet_id)
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(models.Tweet).filter(models.Tweet.id == tweet_id))
+            tweet = result.scalars().first()
+            return tweet
+
+
+async def create_like(user, tweet):
+    async with async_session() as session:
+        async with session.begin():
+            new_like = models.Like(
+                user_id=user.id,
+                tweet_id=tweet.id,
+            )
+            session.add(new_like)
+            return new_like
+
+
+# async def delete_like(user, tweet):
+#     async with async_session() as session:
+#         async with session.begin():
+            # # выбор твита по id
+            # async with async_session() as session:
+            #     async with session.begin():
+            #         stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
+            #         result = await session.execute(stmt)
+            #         tweet = result.scalars().one_or_none()
+            #         if tweet:
+            #             await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
+            #             logger.info(f"Tweet ids {tweet_id} has been delete")
+
 
 # GET /api/tweets
 TWEETS_DATA = {
@@ -118,9 +163,3 @@ api_users_id_9 = {
         ]
     }
 }
-
-# Пример базы данных твитов
-tweets_db = [
-    Tweet(id=1, user_id=1, text="Hello World!"),
-    Tweet(id=2, user_id=2, text="FastAPI is great!"),
-]

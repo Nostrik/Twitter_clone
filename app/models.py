@@ -11,14 +11,21 @@ class User(Base):
     api_key = Column(String)
     created_at = Column(DateTime)
     tweets = relationship("Tweet", back_populates="user")  # Связь с твитом
+    # followers = relationship("Subscription",
+    #                         foreign_keys='Subscription.followed_id',
+    #                         backref="followed_user",
+    #                         cascade='all, delete-orphan')
+    # following = relationship("Subscription",
+    #                          foreign_keys='Subscription.follower_id',
+    #                          backref="follower_user",
+    #                          cascade='all, delete-orphan')
     followers = relationship("Subscription",
                             foreign_keys='Subscription.followed_id',
-                            backref="followed_user",
-                            cascade='all, delete-orphan')
+                            back_populates="followed")  # Здесь нужно back_populates
     following = relationship("Subscription",
                              foreign_keys='Subscription.follower_id',
-                             backref="follower_user",
-                             cascade='all, delete-orphan')
+                             back_populates="follower")  # Также сюда
+    likes = relationship('Like', back_populates='user')
 
 
 class Subscription(Base):
@@ -31,6 +38,16 @@ class Subscription(Base):
     followed = relationship("User", foreign_keys=[followed_id], back_populates="followers")
 
 
+class Like(Base):
+    __tablename__ = 'likes'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    tweet_id = Column(Integer, ForeignKey('tweets.id'), nullable=False)
+    user = relationship('User', back_populates="likes")
+    tweet = relationship('Tweet', back_populates="likes")
+
+
 class Tweet(Base):
     __tablename__ = 'tweets'
 
@@ -40,6 +57,7 @@ class Tweet(Base):
     user = relationship("User", back_populates="tweets")
     images = relationship("Image", back_populates="tweet", cascade='all, delete-orphan')
     user_id = Column(Integer, ForeignKey('users.id'))  # Внешний ключ на пользователя
+    likes = relationship('Like', back_populates='tweet')
 
 
 class Image(Base):
