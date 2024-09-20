@@ -1,5 +1,4 @@
-import models
-
+from models import User, Tweet, Like
 from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
 users_data = [
@@ -12,7 +11,7 @@ users_data = [
 async def get_user_by_api_key(api_key: str):
     async with async_session() as session:
         async with session.begin():
-            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            result = await session.execute(select(User).filter(User.api_key == api_key))
             user = result.scalars().first()
             return user
 
@@ -21,7 +20,7 @@ async def get_tweet_by_id(tweet_id: str):
     tweet_id = int(tweet_id)
     async with async_session() as session:
         async with session.begin():
-            result = await session.execute(select(models.Tweet).filter(models.Tweet.id == tweet_id))
+            result = await session.execute(select(Tweet).filter(Tweet.id == tweet_id))
             tweet = result.scalars().first()
             return tweet
 
@@ -29,26 +28,12 @@ async def get_tweet_by_id(tweet_id: str):
 async def create_like(user, tweet):
     async with async_session() as session:
         async with session.begin():
-            new_like = models.Like(
+            new_like = Like(
                 user_id=user.id,
                 tweet_id=tweet.id,
             )
             session.add(new_like)
             return new_like
-
-
-# async def delete_like(user, tweet):
-#     async with async_session() as session:
-#         async with session.begin():
-            # # выбор твита по id
-            # async with async_session() as session:
-            #     async with session.begin():
-            #         stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
-            #         result = await session.execute(stmt)
-            #         tweet = result.scalars().one_or_none()
-            #         if tweet:
-            #             await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
-            #             logger.info(f"Tweet ids {tweet_id} has been delete")
 
 
 # GET /api/tweets

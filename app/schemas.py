@@ -17,8 +17,3 @@ class TweetIn(BaseTweet):
 class TweetCreate(BaseModel):
     tweet_data: str
     tweet_media_ids: Optional[List[int]] = None
-
-
-class UserCreate(BaseModel):
-    username: str
-    created_at: datetime = None

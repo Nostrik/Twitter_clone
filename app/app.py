@@ -12,8 +12,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
-import models
-import schemas
+from schemas import TweetCreate
+from models import User, Tweet, Subscription, Image, Like
 from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 from handlers import TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like
 
@@ -76,7 +76,7 @@ def read_root():
 async def create_user(session: AsyncSession, users_data: List):
     users = []
     for user_data in users_data:
-        db_user = models.User(
+        db_user = User(
             username=user_data['username'],
             api_key=user_data['api_key'],
             created_at=datetime.datetime.now(),
@@ -95,9 +95,9 @@ async def start_page(api_key: str = Header(default=None)):
     async with async_session() as session:
         async with session.begin():
             result = await session.execute(
-                select(models.User)
-                .filter(models.User.api_key == api_key)
-                .options(joinedload(models.User.followers).joinedload(models.Subscription.follower)))
+                select(User)
+                .filter(User.api_key == api_key)
+                .options(joinedload(User.followers).joinedload(Subscription.follower)))
             user = result.scalars().first()
     if user:
         followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
@@ -120,11 +120,11 @@ async def get_profile_by_id(id: int):
     async with async_session() as session:
         async with session.begin():
             result = await session.execute(
-                select(models.User)
-                .filter(models.User.id == id)
+                select(User)
+                .filter(User.id == id)
                 .options(
-                    selectinload(models.User.followers).selectinload(models.Subscription.follower),
-                    selectinload(models.User.following).selectinload(models.Subscription.followed)
+                    selectinload(User.followers).selectinload(Subscription.follower),
+                    selectinload(User.following).selectinload(Subscription.followed)
                 )
             )
             user = result.scalars().first()
@@ -155,7 +155,7 @@ async def get_profile_by_id(id: int):
     response_description="Результат создания нового твита с идентификатором нового твита"
 )
 async def create_tweet(
-        tweet: schemas.TweetCreate,
+        tweet: TweetCreate,
         api_key: str = Header(default=None),
 ):
     # if api_key != "valid_api_key":
@@ -164,16 +164,16 @@ async def create_tweet(
     async with async_session() as session:
         async with session.begin():
             # Находим юзера по id
-            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            result = await session.execute(select(User).filter(User.api_key == api_key))
             user = result.scalars().first()
             # Извлекаем изображения по id
             existing_images = await session.execute(
-                select(models.Image).filter(models.Image.id.in_(tweet.tweet_media_ids))
+                select(Image).filter(Image.id.in_(tweet.tweet_media_ids))
             )
             existing_images = existing_images.scalars().all()
             for im in existing_images:
                 logger.debug(f"image.path: {im.path}")
-            new_tweet = models.Tweet(
+            new_tweet = Tweet(
                 text=tweet.tweet_data,
                 created_at=datetime.datetime.now(),
                 user_id=user.id,
@@ -200,7 +200,7 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
         image.write(content)
     logger.debug(f"API_KEY: {api_key}")
     logger.debug(f"save_path: {save_path}")
-    new_image = models.Image(
+    new_image = Image(
         path=save_path,
     )
     async with async_session() as session:
@@ -226,11 +226,11 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     # выбор твита по id
     async with async_session() as session:
         async with session.begin():
-            stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
+            stmt = select(Tweet).where(Tweet.id == tweet_id)
             result = await session.execute(stmt)
             tweet = result.scalars().one_or_none()
             if tweet:
-                await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
+                await session.execute(delete(Tweet).where(Tweet.id == tweet_id))
                 logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
@@ -282,11 +282,11 @@ async def follow_user(user_id: str, api_key: str = Header(default=None)):
     user_id = int(user_id)
     async with async_session() as session:
         async with session.begin():
-            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            query_user = await session.execute(select(User).filter(User.api_key == api_key))
             current_user = query_user.scalars().first()
-            query_follow_user = await session.execute(select(models.User).filter(models.User.id == user_id))
+            query_follow_user = await session.execute(select(User).filter(User.id == user_id))
             user_follow = query_follow_user.scalars().first()
-            new_subs = models.Subscription(
+            new_subs = Subscription(
                 follower_id=current_user.id,
                 followed_id=user_follow.id,
             )
@@ -309,13 +309,13 @@ async def unfollow_user(user_id: str, api_key: str = Header(default=None)):
     user_id = int(user_id)
     async with async_session() as session:
         async with session.begin():
-            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            query_user = await session.execute(select(User).filter(User.api_key == api_key))
             current_user = query_user.scalars().first()
-            query_follow_user = await session.execute(select(models.User).filter(models.User.id == user_id))
+            query_follow_user = await session.execute(select(User).filter(User.id == user_id))
             user_follow = query_follow_user.scalars().first()
 
             subscription = await session.execute(
-                select(models.Subscription).filter_by(follower_id=current_user.id, followed_id=user_follow.id)
+                select(Subscription).filter_by(follower_id=current_user.id, followed_id=user_follow.id)
             )
             subscription_instance = subscription.scalars().first()
 
@@ -338,10 +338,10 @@ async def get_tweets(api_key: str = Header(default=None)):
     async with async_session() as session:
         async with session.begin():
             query = (
-                select(models.Tweet).options(selectinload(models.Tweet.user)
-                                             ,selectinload(models.Tweet.images)
-                                             ,selectinload(models.Tweet.likes))
-                .order_by(models.Tweet.created_at.desc())
+                select(Tweet).options(selectinload(Tweet.user)
+                                             ,selectinload(Tweet.images)
+                                             ,selectinload(Tweet.likes))
+                .order_by(Tweet.created_at.desc())
             )
             result = await session.execute(query)
             all_tweets = result.scalars().all()
