@@ -1,6 +1,9 @@
+import sys
+import os
 import pytest
 from httpx import ASGITransport, AsyncClient
 from app.app import app
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 @pytest.mark.anyio
