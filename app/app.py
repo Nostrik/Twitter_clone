@@ -12,12 +12,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
-from schemas import TweetCreate
+from app.schemas.tweets import TweetCreate
 from models import User, Tweet, Subscription, Image, Like
 from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 from handlers import TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like
 
-app = FastAPI()
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
@@ -44,8 +43,8 @@ async def get_db_as():
         yield session
 
 
-@app.on_event("startup")
-async def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global DROP_FIRST
     await asyncio.sleep(1)
     if DROP_FIRST:
@@ -56,16 +55,40 @@ async def startup():
             await conn.run_sync(Base.metadata.create_all)
         async with get_db_as() as session:
             await create_user(session, users_data)
-
-
-@app.on_event("shutdown")
-async def startup():
+    yield
     async with async_session() as session:
         async with session.begin():
             await session.close()
             logger.info("Session close")
     await engine.dispose()
     logger.info("Engine dispose")
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+# @app.on_event("startup")
+# async def startup():
+#     global DROP_FIRST
+#     await asyncio.sleep(1)
+#     if DROP_FIRST:
+#         async with engine.begin() as conn:
+#             logger.info("Drop all tables")
+#             await conn.run_sync(Base.metadata.drop_all)
+#             logger.info("Create all tables")
+#             await conn.run_sync(Base.metadata.create_all)
+#         async with get_db_as() as session:
+#             await create_user(session, users_data)
+#
+#
+# @app.on_event("shutdown")
+# async def startup():
+#     async with async_session() as session:
+#         async with session.begin():
+#             await session.close()
+#             logger.info("Session close")
+#     await engine.dispose()
+#     logger.info("Engine dispose")
 
 
 @app.get("/")
