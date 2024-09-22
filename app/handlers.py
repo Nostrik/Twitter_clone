@@ -1,5 +1,5 @@
-from models import User, Tweet, Like
-from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
+from app.models import User, Tweet, Like
+from app.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
 users_data = [
     {"username": "First user", "api_key": "test"},

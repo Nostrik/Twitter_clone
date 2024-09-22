@@ -2,5 +2,6 @@ import sys
 
 
 def pytest_configure():
-    print("Current sys.path:")
-    print(sys.path)
+    # print("Current sys.path:")
+    # print(sys.path)
+    pass
