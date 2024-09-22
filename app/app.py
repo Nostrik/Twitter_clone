@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
-from app.schemas.tweets import TweetCreate
+from schemas import TweetCreate
 from models import User, Tweet, Subscription, Image, Like
 from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 from handlers import TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like
@@ -22,6 +22,8 @@ logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magen
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
 DROP_FIRST = False
+
+logger.info(sys.path)
 
 
 async def get_db() -> AsyncSession:
