@@ -27,7 +27,6 @@ logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magen
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
 DROP_FIRST = False
-
 logger.info(sys.path)
 
 
