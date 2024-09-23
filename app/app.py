@@ -2,22 +2,25 @@ import datetime
 import asyncio
 import sys
 import os
+
 # import logging
 # logging.basicConfig()
 # logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
+from typing import List
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
 import models
 import schemas
-from database import engine, async_session, Base, AsyncSession, select, selectinload
-from handlers import TWEETS_DATA
+from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc
+from handlers import TWEETS_DATA, users_data
 
 app = FastAPI()
 logger.remove()
-logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     [ {function} ] {message}", colorize=False)
+logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
+                                             "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
 DROP_FIRST = True
 
@@ -52,7 +55,7 @@ async def startup():
             logger.info("Create all tables")
             await conn.run_sync(Base.metadata.create_all)
         async with get_db_as() as session:
-            await create_user(session)
+            await create_user(session, users_data)
 
 
 @app.on_event("shutdown")
@@ -70,30 +73,60 @@ def read_root():
     return {"Hello": "FastAPI"}
 
 
-async def create_user(session: AsyncSession):
-    db_user = models.User(
-        username="First user",
-        api_key="test",
-        created_at=datetime.datetime.now(),
-    )
-    session.add(db_user)
+async def create_user(session: AsyncSession, users_data: List):
+    users = []
+    for user_data in users_data:
+        db_user = models.User(
+            username=user_data['username'],
+            api_key=user_data['api_key'],
+            created_at=datetime.datetime.now(),
+        )
+        users.append(db_user)
+    session.add_all(users)
     await session.commit()
-    await session.refresh(db_user)
-    logger.info("Create user ")
+    for user in users:
+        await session.refresh(user)
+    logger.info("Create users..")
 
 
 @app.get("/api/users/me")
-async def start_page():
-    # logger.debug(f"api_key: {api_key}")
-    test_user = {
-        "result": "true",
+async def start_page(api_key: str = Header(default=None)):
+    logger.debug(f"api_key: {api_key}")
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
+            user = result.scalars().first()
+    if user:
+        answer = {
+            "result": True,
+            "user": {
+                "id": user.id,
+                "name": user.username,
+                "folowers": [],
+            }
+        }
+        return answer
+    logger.error("Invalid API_KEY for Users")
+    # return {"result": False, "error_type": "Authentication", "error_message": "api_key not found"}
+
+
+@app.get("/api/users/{id}")
+async def get_profile_by_id(id: int):
+    async with async_session() as session:
+        async with session.begin():
+            # Находим юзера по id
+            result = await session.execute(select(models.User).filter(models.User.id == id))
+            user = result.scalars().first()
+    answer = {
+        "result": True,
         "user": {
-            "id": 1,
-            "name": "First user",
-            "followers": []
+            "id": user.id,
+            "name": user.username,
+            "followers": [],
+            "following": [],
         }
     }
-    return test_user
+    return answer
 
 
 @app.post(
@@ -112,32 +145,29 @@ async def create_tweet(
     # Сначала находим пользователя
     async with async_session() as session:
         async with session.begin():
+            # Находим юзера по id
             result = await session.execute(select(models.User).filter(models.User.api_key == api_key))
             user = result.scalars().first()
-
-            #  Извлекаем изображение по id
-            # images_list = []
-            # for ex_image in tweet.tweet_media_ids:
-            #     result = session.execute(select(models.Image).filter(models.Image.id == ex_image))
-            #     res_img = result.scalars.first()
-            #     images_list.append(res_img)
-
-    # Создаем новый твит
-        new_tweet = models.Tweet(
-            text=tweet.tweet_data,
-            created_at=datetime.datetime.now(),
-            images=tweet.tweet_media_ids,
-            user_id=user.id,
-
-        )
+            # Извлекаем изображения по id
+            existing_images = await session.execute(
+                select(models.Image).filter(models.Image.id.in_(tweet.tweet_media_ids))
+            )
+            existing_images = existing_images.scalars().all()
+            for im in existing_images:
+                logger.debug(f"image.path: {im.path}")
+            new_tweet = models.Tweet(
+                text=tweet.tweet_data,
+                created_at=datetime.datetime.now(),
+                user_id=user.id,
+            )
+            if existing_images:
+                for image in existing_images:
+                    new_tweet.images.append(image)
         session.add(new_tweet)
         await session.commit()  # Здесь ID будет автоматически присвоен
         tweet_id = new_tweet.id
-    # logger.debug(user.id)
-    # logger.debug(api_key)
-    # logger.debug(tweet.tweet_data)
-    logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
-    return {"result": True, "tweet_id": tweet_id}
+        logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
+        return {"result": True, "tweet_id": tweet_id}
 
 
 @app.post(
@@ -151,7 +181,7 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
         content = await file.read()
         image.write(content)
     # TEST_DATA['image'] = save_path
-    logger.debug(api_key)
+    logger.debug(f"API_KEY: {api_key}")
     logger.debug(f"save_path: {save_path}")
     new_image = models.Image(
         path=save_path,
@@ -172,7 +202,19 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
         "Если текущий пользователь не является владельцем, возвращает ошибку 403"
     ),
 )
-async def delete_tweet(tweet_id: int, current_user: str):
+async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
+    logger.debug(f"tweet_id: {tweet_id}")
+    logger.debug(f"api_key: {api_key}")
+    tweet_id = int(tweet_id)
+    # выбор твита по id
+    async with async_session() as session:
+        async with session.begin():
+            stmt = select(models.Tweet).where(models.Tweet.id == tweet_id)
+            result = await session.execute(stmt)
+            tweet = result.scalars().one_or_none()
+            if tweet:
+                await session.execute(delete(models.Tweet).where(models.Tweet.id == tweet_id))
+                logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
 
@@ -234,19 +276,28 @@ async def unfollow_user(user_id: str, current_user: str):
 )
 async def get_tweets(api_key: str = Header(default=None)):
     # logger.debug(f"api_key: {api_key}")
-    global tweets_data
-    ans = tweets_data
     async with async_session() as session:
         async with session.begin():
-            query_user = await session.execute(select(models.User).filter(models.User.api_key == api_key))
-            user = query_user.scalars().first()
-            logger.debug(f"user.id: {user.id}")
-            query_tweets = await session.execute(select(models.Tweet).filter(models.Tweet.user_id == user.id))
-            tweets_all = query_tweets.scalars().all()
-            for tweet in tweets_all:
-                logger.debug(f"tweets_text: {tweet.text}")
-                for t_image in tweet.images:
-                    query_image = await session.execute(select(models.Image).filter(models.Image.id == t_image))
-                    image = query_image.scalars().first()
-                    logger.debug(f"image path: {image.path}")
-    return ans
+            query = (
+                select(models.Tweet).options(selectinload(models.Tweet.user),selectinload(models.Tweet.images))
+                .order_by(models.Tweet.created_at.desc())
+            )
+            result = await session.execute(query)
+            all_tweets = result.scalars().all()
+        tweets_data = {
+            "result": True,
+            "tweets": []
+        }
+        for tweet in all_tweets:
+            tweet_entry = {
+                "id": tweet.id,
+                "content": tweet.text,
+                "attachments": [image.path for image in tweet.images],
+                "author": {
+                    "id": tweet.user.id,
+                    "name": tweet.user.username,
+                },
+                "likes": []
+            }
+            tweets_data["tweets"].append(tweet_entry)
+    return tweets_data
