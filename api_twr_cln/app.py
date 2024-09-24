@@ -22,7 +22,8 @@ sys.path.insert(0, '..')
 from api_twr_cln.schemas import TweetCreate
 from api_twr_cln.models import User, Tweet, Subscription, Image, Like
 from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
-from api_twr_cln.handlers import TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like
+from api_twr_cln.handlers import (TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like,
+                                  delete_tweet_by_id, get_tweet_by_id_with_likes, delete_like_for_tweet)
 
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
@@ -253,16 +254,16 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
 async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     logger.debug(f"tweet_id: {tweet_id}")
     logger.debug(f"api_key: {api_key}")
-    tweet_id = int(tweet_id)
-    # выбор твита по id
-    async with async_session() as session:
-        async with session.begin():
-            stmt = select(Tweet).where(Tweet.id == tweet_id)
-            result = await session.execute(stmt)
-            tweet = result.scalars().one_or_none()
-            if tweet:
-                await session.execute(delete(Tweet).where(Tweet.id == tweet_id))
-                logger.info(f"Tweet ids {tweet_id} has been delete")
+    tweet = await get_tweet_by_id_with_likes(tweet_id)
+    if tweet:
+        if tweet.likes:
+            logger.debug(f'LIKES FOUND')
+            async with async_session() as session:
+                async with session.begin():
+                    for like in tweet.likes:
+                        await delete_like_for_tweet(like)
+        await delete_tweet_by_id(tweet_id)
+        logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
 

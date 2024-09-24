@@ -1,3 +1,4 @@
+import api_twr_cln.models
 from api_twr_cln.models import User, Tweet, Like
 from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
@@ -25,7 +26,33 @@ async def get_tweet_by_id(tweet_id: str):
             return tweet
 
 
-async def create_like(user, tweet):
+async def get_tweet_by_id_with_likes(tweet_id: str):
+    tweet_id = int(tweet_id)
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(Tweet).options(selectinload(Tweet.likes))
+                                           .filter(Tweet.id == tweet_id)
+                                           )
+            tweet = result.scalars().first()
+            return tweet
+
+
+async def delete_like_for_tweet(like: Like):
+    async with async_session() as session:
+        async with session.begin():
+            await session.delete(like)
+            return True
+
+
+async def delete_tweet_by_id(tweet_id: str):
+    tweet_id = int(tweet_id)
+    async with async_session() as session:
+        async with session.begin():
+            await session.execute(delete(Tweet).where(Tweet.id == tweet_id))
+            return True
+
+
+async def create_like(user: User, tweet: Tweet):
     async with async_session() as session:
         async with session.begin():
             new_like = Like(
