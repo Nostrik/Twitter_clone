@@ -1,10 +1,40 @@
-from models import Tweet
+from api_twr_cln.models import User, Tweet, Like
+from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
 users_data = [
     {"username": "First user", "api_key": "test"},
     {"username": "Second user", "api_key": "test2"},
     {"username": "Third user", "api_key": "test3"},
 ]
+
+
+async def get_user_by_api_key(api_key: str):
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(User).filter(User.api_key == api_key))
+            user = result.scalars().first()
+            return user
+
+
+async def get_tweet_by_id(tweet_id: str):
+    tweet_id = int(tweet_id)
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(Tweet).filter(Tweet.id == tweet_id))
+            tweet = result.scalars().first()
+            return tweet
+
+
+async def create_like(user, tweet):
+    async with async_session() as session:
+        async with session.begin():
+            new_like = Like(
+                user_id=user.id,
+                tweet_id=tweet.id,
+            )
+            session.add(new_like)
+            return new_like
+
 
 # GET /api/tweets
 TWEETS_DATA = {
@@ -118,9 +148,3 @@ api_users_id_9 = {
         ]
     }
 }
-
-# Пример базы данных твитов
-tweets_db = [
-    Tweet(id=1, user_id=1, text="Hello World!"),
-    Tweet(id=2, user_id=2, text="FastAPI is great!"),
-]

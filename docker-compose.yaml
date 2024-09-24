@@ -17,13 +17,13 @@ services:
       POSTGRES_PASSWORD: admin
 
   api:
-    build: ./app/.
+    build: api_twr_cln/.
     command: uvicorn app:app --host api --port 8000 --reload
-#    command: sh -c "ls ./app | entr -r uvicorn app:app --host api --port 8000"
+#    command: sh -c "ls ./api_twr_cln | entr -r uvicorn api_twr_cln:api_twr_cln --host api --port 8000"
 #    tty: true
     volumes:
-      - ./media:/app/media
-      - ./app:/app
+      - ./media:/api_twr_cln/media
+      - ./api_twr_cln:/api_twr_cln
     networks:
       - twitter_clone_network
     hostname: api

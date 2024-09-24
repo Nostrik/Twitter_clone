@@ -7,12 +7,12 @@ RUN apt-get upgrade -y
 RUN apt-get install -y --fix-missing python3-dev
 RUN rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt /app/
-RUN pip install -r /app/requirements.txt
+COPY requirements.txt /api_twr_cln/
+RUN pip install -r /api_twr_cln/requirements.txt
 RUN pip install python-multipart
 
-COPY schemas.py /app/
-WORKDIR /app
+COPY schemas.py /api_twr_cln/
+WORKDIR /api_twr_cln
 
-#CMD ["nodemon", "app.py"]
-#CMD ["uvicorn", "app:app", "--reload"]
+#CMD ["nodemon", "api_twr_cln.py"]
+#CMD ["uvicorn", "api_twr_cln:api_twr_cln", "--reload"]
