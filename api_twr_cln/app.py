@@ -23,7 +23,8 @@ from api_twr_cln.schemas import TweetCreate
 from api_twr_cln.models import User, Tweet, Subscription, Image, Like
 from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 from api_twr_cln.handlers import (TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like,
-                                  delete_tweet_by_id, get_tweet_by_id_with_likes, delete_like_for_tweet)
+                                  delete_tweet_by_id, get_tweet_by_id_with_likes, delete_like_for_tweet,
+                                  delete_like_for_tweet_by_user_id, get_tweet_by_id_with_likes_and_users)
 
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
@@ -279,6 +280,12 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
 async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     user = await get_user_by_api_key(api_key)
     tweet = await get_tweet_by_id(tweet_id)
+    tweet_with_likes = await get_tweet_by_id_with_likes(tweet_id)
+    tweet_with_likes_and_user = await get_tweet_by_id_with_likes_and_users(tweet_id)
+    if tweet_with_likes.likes:
+        for like in tweet_with_likes.likes:
+            await delete_like_for_tweet_by_user_id(tweet_id, user.id)
+            return {"result": True}
     await create_like(user, tweet)
     return {"result": True}
 

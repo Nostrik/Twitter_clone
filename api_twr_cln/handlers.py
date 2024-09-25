@@ -37,11 +37,34 @@ async def get_tweet_by_id_with_likes(tweet_id: str):
             return tweet
 
 
+async def get_tweet_by_id_with_likes_and_users(tweet_id: str):
+    tweet_id = int(tweet_id)
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(Tweet).options(selectinload(Tweet.likes)
+                                                                 , selectinload(Tweet.user))
+                                           .filter(Tweet.id == tweet_id)
+                                           )
+
+
 async def delete_like_for_tweet(like: Like):
     async with async_session() as session:
         async with session.begin():
             await session.delete(like)
             return True
+
+
+async def delete_like_for_tweet_by_user_id(tweet_id: str, user_id: int):
+    tweet_id = int(tweet_id)
+    async with async_session() as session:
+        async with session.begin():
+            result = await session.execute(select(Like).filter(Like.tweet_id == tweet_id, Like.user_id == user_id))
+            like = result.scalars().first()
+            if like:
+                await session.delete(like)
+                return True
+            else:
+                return False
 
 
 async def delete_tweet_by_id(tweet_id: str):
@@ -61,6 +84,10 @@ async def create_like(user: User, tweet: Tweet):
             )
             session.add(new_like)
             return new_like
+
+
+async def delete_llike():
+    pass
 
 
 # GET /api/tweets
