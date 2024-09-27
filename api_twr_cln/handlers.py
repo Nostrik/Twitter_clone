@@ -41,11 +41,19 @@ async def get_tweet_by_id_with_likes_and_users(tweet_id: str):
     tweet_id = int(tweet_id)
     async with async_session() as session:
         async with session.begin():
-            result = await session.execute(select(Tweet)
-                                           .options(selectinload(Tweet.likes),
-                                                    selectinload(Tweet.user))
-                                           .filter(Tweet.id == tweet_id)
-                                           )
+            # result = await session.execute(select(Tweet)
+            #                                .options(selectinload(Tweet.likes),
+            #                                         selectinload(Tweet.user))
+            #                                .filter(Tweet.id == tweet_id)
+            #                                )
+            result = await session.execute(
+                select(Tweet)
+                .options(
+                    selectinload(Tweet.user),
+                    selectinload(Tweet.likes).selectinload(Like.user)
+                )
+                .filter(Tweet.id == tweet_id)
+            )
             tweet = result.scalars().first()
             return tweet
 
