@@ -280,15 +280,15 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
 async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     user = await get_user_by_api_key(api_key)
     tweet_with_likes_and_user = await get_tweet_by_id_with_likes_and_users(tweet_id)
-    logger.debug(f"api_key: {api_key}")
+    if tweet_with_likes_and_user.user.id == user.id:
+        return {"result": False}
     if tweet_with_likes_and_user.likes:
         for like in tweet_with_likes_and_user.likes:
             if like.user.api_key == api_key:
                 await delete_like_for_tweet_by_user_id(tweet_id, user.id)
                 return {"result": True}
-    else:
-        await create_like(user, tweet_with_likes_and_user)
-        return {"result": True}
+    await create_like(user, tweet_with_likes_and_user)
+    return {"result": True}
 
 
 @app.delete(
@@ -303,7 +303,6 @@ async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
 async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     user = await get_user_by_api_key(api_key)
     tweet = await get_tweet_by_id(tweet_id)
-    # await delete_like(user, tweet)
     return {"result": True}
 
 
