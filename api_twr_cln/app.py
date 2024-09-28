@@ -74,31 +74,7 @@ async def lifespan(app: FastAPI):
     logger.info("Engine dispose")
 
 
-app = FastAPI(lifespan=lifespan)
-
-
-# @api_twr_cln.on_event("startup")
-# async def startup():
-#     global DROP_FIRST
-#     await asyncio.sleep(1)
-#     if DROP_FIRST:
-#         async with engine.begin() as conn:
-#             logger.info("Drop all tables")
-#             await conn.run_sync(Base.metadata.drop_all)
-#             logger.info("Create all tables")
-#             await conn.run_sync(Base.metadata.create_all)
-#         async with get_db_as() as session:
-#             await create_user(session, users_data)
-#
-#
-# @api_twr_cln.on_event("shutdown")
-# async def startup():
-#     async with async_session() as session:
-#         async with session.begin():
-#             await session.close()
-#             logger.info("Session close")
-#     await engine.dispose()
-#     logger.info("Engine dispose")
+app = FastAPI(lifespan=lifespan, title="Twitter clone", description="twitter clone app")
 
 
 @app.get("/")
