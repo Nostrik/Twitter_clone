@@ -4,12 +4,13 @@ import os
 from typing import AsyncGenerator
 
 import pytest
+import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.orm.session import sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 
-from api_twr_cln.app import app, get_db, create_user
-from api_twr_cln.models import Base
+from api_twr_cln.app import app, get_db
+from api_twr_cln.models import Base, User
 
 TEST_DATABASE_URL = 'postgresql+asyncpg://admin:admin@db:5432/twitter_clone_test_db'
 
@@ -30,7 +31,7 @@ def override_get_db():
 app.dependency_overrides[get_db] = override_get_db()
 
 
-@pytest.fixture(scope="session")
+@pytest_asyncio.fixture
 def db():
     Base.metadata.create_all(bind=engine_test_db)
 
@@ -45,16 +46,28 @@ def pytest_configure():
     pass
 
 
-@pytest.fixture(autouse=True, scope="session")
-async def prepare_database():
+@pytest_asyncio.fixture
+async def prepare_database(session: AsyncSession):
     async with engine_test_db.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    yield
-    async with engine_test_db.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        users_data = [
+            {"username": "First user", "api_key": "test"},
+            {"username": "Second user", "api_key": "test2"},
+            {"username": "Third user", "api_key": "test3"},
+        ]
+        for user_d in users_data:
+            await create_user(session, **user_d)
+    # async with engine_test_db.begin() as conn:
+    #     await conn.run_sync(Base.metadata.drop_all)
 
 
-@pytest.fixture(scope="session")
+async def create_user(session: AsyncSession, username: str, api_key: str):
+    new_user = User(username=username, api_key=api_key)
+    session.add(new_user)
+    await session.commit()
+
+
+@pytest_asyncio.fixture
 def test_users():
     users_data = [
         {"username": "First user", "api_key": "test"},
