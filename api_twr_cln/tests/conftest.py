@@ -40,14 +40,8 @@ def db():
     db.close()
 
 
-def pytest_configure():
-    # print("Current sys.path:")
-    # print(sys.path)
-    pass
-
-
-@pytest_asyncio.fixture
-async def prepare_database(session: AsyncSession):
+@pytest_asyncio.fixture(scope="module")
+async def setup_db():
     async with engine_test_db.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         users_data = [
@@ -55,38 +49,18 @@ async def prepare_database(session: AsyncSession):
             {"username": "Second user", "api_key": "test2"},
             {"username": "Third user", "api_key": "test3"},
         ]
-        for user_d in users_data:
-            await create_user(session, **user_d)
+        async with AsyncSession(conn) as session:
+            test_users = []
+            for user in users_data:
+                test_users.append(User(username=user['username'], api_key=user['api_key']))
+            session.add_all(test_users)
+            await session.commit()
+        yield
     # async with engine_test_db.begin() as conn:
     #     await conn.run_sync(Base.metadata.drop_all)
 
 
-async def create_user(session: AsyncSession, username: str, api_key: str):
-    new_user = User(username=username, api_key=api_key)
-    session.add(new_user)
-    await session.commit()
-
-
-@pytest_asyncio.fixture
-def test_users():
-    users_data = [
-        {"username": "First user", "api_key": "test"},
-        {"username": "Second user", "api_key": "test2"},
-        {"username": "Third user", "api_key": "test3"},
-    ]
-    yield users_data
-
-
-@pytest.fixture(scope="session")
-def event_loop(request):
-    """Create an instance of the default event loop for each test case"""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
-async def ac() -> AsyncGenerator[AsyncClient, None]:
+@pytest.fixture
+async def client(setup_db) -> AsyncGenerator[AsyncClient, None]:
     async with AsyncClient(app=app, base_url="http://test") as ac:
         yield ac
-
