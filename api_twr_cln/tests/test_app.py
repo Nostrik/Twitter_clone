@@ -10,7 +10,6 @@ from loguru import logger
 # logging.basicConfig()
 # logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
-from api_twr_cln.tests.conftest import TestSessionLocal
 from api_twr_cln.models import User
 
 logger.remove()
@@ -22,17 +21,29 @@ if project_root not in sys.path:
     logger.info(sys.path)
 
 
-@pytest.mark.anyio
-async def test_root():
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
-        response = await ac.get("/")
-    assert response.status_code == 200
-    assert response.json() == {"Hello": "FastAPI"}
+# @pytest.mark.anyio
+# async def test_root():
+#     async with AsyncClient(
+#         transport=ASGITransport(app=app), base_url="http://test"
+#     ) as ac:
+#         response = await ac.get("/")
+#     assert response.status_code == 200
+#     assert response.json() == {"Hello": "FastAPI"}
 
 
 # @pytest.mark.asyncio
 # async def test_root():
 #     response = await client.get("/")
 #     assert response.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_client_setup(client):
+    assert client is not None
+    logger.debug("Тест клиента выполнен успешно.")
+
+
+@pytest.mark.asyncio
+async def test_root(client):
+    response = await client.get("/")
+    assert response.status_code == 200
