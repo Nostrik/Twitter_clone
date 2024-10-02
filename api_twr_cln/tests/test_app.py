@@ -21,16 +21,6 @@ if project_root not in sys.path:
     logger.info(sys.path)
 
 
-# @pytest.mark.anyio
-# async def test_root():
-#     async with AsyncClient(
-#         transport=ASGITransport(app=app), base_url="http://test"
-#     ) as ac:
-#         response = await ac.get("/")
-#     assert response.status_code == 200
-#     assert response.json() == {"Hello": "FastAPI"}
-
-
 # @pytest.mark.asyncio
 # async def test_root():
 #     response = await client.get("/")
@@ -38,12 +28,22 @@ if project_root not in sys.path:
 
 
 @pytest.mark.asyncio
-async def test_client_setup(client):
-    assert client is not None
+async def test_client_setup(ac):
+    assert ac is not None
     logger.debug("Тест клиента выполнен успешно.")
 
 
-@pytest.mark.asyncio
-async def test_root(client):
-    response = await client.get("/")
+@pytest.mark.anyio
+async def test_root_1():
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
+        response = await ac.get("/")
+    assert response.status_code == 200
+    assert response.json() == {"Hello": "FastAPI"}
+
+
+@pytest.mark.anyio
+async def test_root(ac):
+    response = await ac.get("/")
     assert response.status_code == 200

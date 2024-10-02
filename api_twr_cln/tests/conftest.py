@@ -10,7 +10,7 @@ from sqlalchemy.orm.session import sessionmaker
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from loguru import logger
 
-from api_twr_cln.app import app, get_db
+from api_twr_cln.app import app, get_db, lifespan
 from api_twr_cln.models import Base, User
 
 logger.remove()
@@ -25,7 +25,6 @@ async_t_session = sessionmaker(
 )
 
 
-@pytest.fixture(scope='function')
 async def override_get_session():
     async with async_t_session() as session:
         yield session
@@ -46,9 +45,8 @@ async def setup_test_db():
     await engine_test_db.dispose()
 
 
-@pytest.fixture(scope='function')
-async def client():
-    async with AsyncClient(transport=ASGITransport(app=app)) as c:
-        assert isinstance(c, AsyncClient), "Client is not Async Client"
+@pytest.fixture
+async def ac():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         logger.debug(f"client {c}")
         yield c
