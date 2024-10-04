@@ -31,7 +31,7 @@ logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magen
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
 DROP_FIRST = True
-logger.info(sys.path)
+# logger.info(sys.path)
 
 
 async def get_db() -> AsyncSession:
