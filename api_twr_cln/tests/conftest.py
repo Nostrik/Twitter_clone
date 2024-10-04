@@ -11,8 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from loguru import logger
 from typing import List
 from api_twr_cln.app import app, get_db, get_db_as
-from api_twr_cln.models import Base, User
-from api_twr_cln.handlers import users_data
+from api_twr_cln.models import Base
 
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
@@ -26,32 +25,14 @@ async_t_session = sessionmaker(
 )
 
 
-async def create_user(session: AsyncSession, users_data: List):
-    users = []
-    for user_data in users_data:
-        db_user = User(
-            username=user_data['username'],
-            api_key=user_data['api_key'],
-            created_at=datetime.datetime.now(),
-        )
-        users.append(db_user)
-    session.add_all(users)
-    await session.commit()
-    for user in users:
-        await session.refresh(user)
-    logger.info("Create users..")
-
-
 @pytest_asyncio.fixture(scope='session', autouse=True)
 async def setup_test_db():
     async with engine_test_db.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         logger.info("Create all tables")
-    async with get_db_as() as session:
-        await create_user(session, users_data)
     yield
-    # async with engine_test_db.begin() as conn:
-    #     await conn.run_sync(Base.metadata.drop_all)
+    async with engine_test_db.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
 
 
 async def override_get_session():
@@ -63,7 +44,7 @@ app.dependency_overrides[get_db] = override_get_session
 
 
 @pytest_asyncio.fixture(scope="session")  # Not working
-async def client():
+async def client() -> AsyncGenerator[AsyncClient, None]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         logger.debug(f"client {c}")
         yield c

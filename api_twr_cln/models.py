@@ -11,14 +11,6 @@ class User(Base):
     api_key = Column(String)
     created_at = Column(DateTime)
     tweets = relationship("Tweet", back_populates="user")  # Связь с твитом
-    # followers = relationship("Subscription",
-    #                         foreign_keys='Subscription.followed_id',
-    #                         backref="followed_user",
-    #                         cascade='all, delete-orphan')
-    # following = relationship("Subscription",
-    #                          foreign_keys='Subscription.follower_id',
-    #                          backref="follower_user",
-    #                          cascade='all, delete-orphan')
     followers = relationship("Subscription",
                             foreign_keys='Subscription.followed_id',
                             back_populates="followed")  # Здесь нужно back_populates

@@ -11,6 +11,8 @@ from loguru import logger
 # logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
 from api_twr_cln.models import User
+from api_twr_cln.app import get_db_as, create_user
+from api_twr_cln.handlers import users_data
 
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
@@ -38,3 +40,10 @@ async def test_root(client2: AsyncClient):
     response = await client2.get("/")
     assert response.status_code == 200
     assert response.json() == {"Hello": "FastAPI"}
+
+
+@pytest.mark.asyncio
+async def test_create_users():
+    async with get_db_as() as session:
+        await create_user(session, users_data)
+    assert True
