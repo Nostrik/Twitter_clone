@@ -3,8 +3,9 @@ from httpx import AsyncClient, ASGITransport
 
 from api_twr_cln.app import app
 
+pytestmark = pytest.mark.asyncio
 
-@pytest.mark.anyio
+
 async def test_root_work_ex():  # PASSED
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         response = await ac.get("/")
@@ -12,8 +13,7 @@ async def test_root_work_ex():  # PASSED
         assert response.json() == {"Hello": "FastAPI"}
 
 
-@pytest.mark.asyncio
-async def test_root(client: AsyncClient):  # FAILED
-    response = await client.get("/")
+async def test_root(async_client: AsyncClient):
+    response = await async_client.get('/')
     assert response.status_code == 200
     assert response.json() == {"Hello": "FastAPI"}
