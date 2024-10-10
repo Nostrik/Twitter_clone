@@ -29,7 +29,7 @@ async def async_client() -> AsyncGenerator[AsyncClient, None]:
         yield ac
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='session', autouse=True)
 async def setup_db():
     async with test_engine.begin() as conn:
         await conn.runc_sync(Base.metadata.create_all)
