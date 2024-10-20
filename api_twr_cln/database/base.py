@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import declarative_base  # fix warning
 from sqlalchemy.orm.session import sessionmaker
 from sqlalchemy.orm import selectinload, joinedload
 from sqlalchemy.future import select
