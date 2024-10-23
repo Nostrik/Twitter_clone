@@ -6,12 +6,13 @@ from api_twr_cln.database.base import Base
 
 from datetime import datetime
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.orm import sessionmaker
 from contextlib import asynccontextmanager
 
-DATABASE_URL_TEST = 'postgresql+asyncpg://admin:admin@db:5432/twitter_clone_test_db'
+DATABASE_URL_TEST = 'postgresql+asyncpg://admin:admin@db_test:5432/postgres'
 test_engine = create_async_engine(DATABASE_URL_TEST)
 
-async_session = async_sessionmaker(
+async_session = sessionmaker(
     test_engine, expire_on_commit=False, class_=AsyncSession
 )
 
@@ -38,11 +39,11 @@ async def async_client() -> AsyncClient:
         yield client
 
 
-# @pytest_asyncio.fixture(scope="session", autouse=True)
-# async def setup_test_db():
-#     async with test_engine.begin() as conn:
-#         await conn.run_sync(Base.metadata.drop_all)
-#         await conn.run_sync(Base.metadata.create_all)
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def setup_test_db():
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
 
 
 # @pytest_asyncio.fixture(scope="session", autouse=True)
