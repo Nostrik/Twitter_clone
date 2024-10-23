@@ -1,4 +1,5 @@
 /.idea/
 .venv/
+.venv3temp/
 db/
 media/
