@@ -1,7 +1,10 @@
 import pytest
+import asyncio
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.sql import text
 from api_twr_cln.app import app
+
+asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 @pytest.mark.asyncio

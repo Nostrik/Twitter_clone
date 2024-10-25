@@ -1,4 +1,5 @@
 import pytest_asyncio
+import pytest
 from httpx import AsyncClient, ASGITransport
 
 from api_twr_cln.app import app, get_db
@@ -15,7 +16,7 @@ async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession
 
 
 @pytest_asyncio.fixture(scope="session")
-async def override_get_session():
+async def override_get_session() -> AsyncSession:
     async with async_session() as session:
         yield session
 
