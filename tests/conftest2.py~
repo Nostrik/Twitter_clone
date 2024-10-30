@@ -1,0 +1,12 @@
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.exc import SQLAlchemyError
+from requests import Session
+from api_twr_cln.app import app, get_db
+from api_twr_cln.database.base import Base
+
+DATABASE_URL = 'postgresql+psycopg2://admin:admin@localhost:5432/twitter_clone_test_db'
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
