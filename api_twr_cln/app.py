@@ -12,16 +12,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
-# from schemas import TweetCreate
-# from models import User, Tweet, Subscription, Image, Like
-# from database import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
-# from handlers import TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like
-
 sys.path.insert(0, '..')
 
 from api_twr_cln.schemas import TweetCreate
 from api_twr_cln.models import User, Tweet, Subscription, Image, Like
-from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
+from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, joinedload
 from api_twr_cln.handlers import (TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like,
                                   delete_tweet_by_id, get_tweet_by_id_with_likes, delete_like_for_tweet,
                                   delete_like_for_tweet_by_user_id, get_tweet_by_id_with_likes_and_users)

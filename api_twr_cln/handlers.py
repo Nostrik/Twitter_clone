@@ -1,4 +1,4 @@
-import api_twr_cln.models
+from datetime import datetime
 from api_twr_cln.models import User, Tweet, Like
 from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
@@ -7,6 +7,16 @@ users_data = [
     {"username": "Second user", "api_key": "test2"},
     {"username": "Third user", "api_key": "test3"},
 ]
+
+
+async def create_user_with_api_key (api_key: str, username: str, async_session: AsyncSession):
+    async with async_session as session:
+        async with session.begin():
+            db_user = User(username=username, api_key=api_key, created_at=datetime.now())
+            session.add(db_user)
+            await session.commit()
+            await session.refresh(db_user)
+            return db_user
 
 
 async def get_user_by_api_key(api_key: str):

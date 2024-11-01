@@ -1,14 +1,14 @@
 import pytest_asyncio
-import pytest
 from httpx import AsyncClient, ASGITransport
 from contextlib import asynccontextmanager
+from typing import List
 
 from api_twr_cln.app import app, get_db
 from api_twr_cln.database.base import Base
 from api_twr_cln.models import User
 
 import datetime
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
 DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
@@ -25,7 +25,6 @@ async def override_get_session() -> AsyncSession:
 app.dependency_overrides[get_db] = override_get_session
 
 
-@asynccontextmanager
 async def get_ses_as():
     async with async_session() as session:
         yield session
@@ -33,26 +32,10 @@ async def get_ses_as():
 
 @pytest_asyncio.fixture(scope="session", autouse=True)
 @asynccontextmanager
-async def setup_database():  # RuntimeError: Cannot reuse already awaited coroutine
+async def setup_database():
+    print("Setup database")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    async with async_session() as session:
-        async with session.begin():
-            users = []
-            users_data = [
-                {"username": "First user", "api_key": "test"},
-                {"username": "Second user", "api_key": "test2"},
-                {"username": "Third user", "api_key": "test3"},
-            ]
-            for user_data in users_data:
-                db_user = User(
-                    username=user_data['username'],
-                    api_key=user_data['api_key'],
-                    created_at=datetime.datetime.now(),
-                )
-                users.append(db_user)
-        session.add_all(users)
-        await session.commit()
     yield
     # async with engine.begin() as conn:
     #     await conn.run_sync(Base.metadata.drop_all)
