@@ -25,11 +25,6 @@ async def override_get_session() -> AsyncSession:
 app.dependency_overrides[get_db] = override_get_session
 
 
-async def get_ses_as():
-    async with async_session() as session:
-        yield session
-
-
 @pytest_asyncio.fixture(scope="session", autouse=True)
 @asynccontextmanager
 async def setup_database():

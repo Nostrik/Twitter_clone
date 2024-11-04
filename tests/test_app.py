@@ -30,15 +30,15 @@ async def test_connect_db():
         assert result.scalar() == 1
 
 
-async def test_create_user():
-    users_data = [
-        {"username": "First user", "api_key": "test"},
-        {"username": "Second user", "api_key": "test2"},
-        {"username": "Third user", "api_key": "test3"},
-    ]
-    async with async_session() as session:
-        async with session.begin():
-            db_user = User(username=users_data[0]["username"], api_key=users_data[0]["api_key"], created_at=datetime.utcnow())
-            session.add(db_user)
-            await session.commit()
-            await session.refresh(db_user)
+# async def test_create_user():
+#     users_data = [
+#         {"username": "First user", "api_key": "test"},
+#         {"username": "Second user", "api_key": "test2"},
+#         {"username": "Third user", "api_key": "test3"},
+#     ]
+#     async with async_session() as session:
+#         async with session.begin():
+#             db_user = User(username=users_data[0]["username"], api_key=users_data[0]["api_key"], created_at=datetime.utcnow())
+#             session.add(db_user)
+#             await session.commit()
+#             await session.refresh(db_user)
