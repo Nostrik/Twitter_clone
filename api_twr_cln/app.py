@@ -372,3 +372,8 @@ async def get_tweets(api_key: str = Header(default=None)):
             }
             tweets_data["tweets"].append(tweet_entry)
     return tweets_data
+
+
+# endpoints with async_session
+
+
