@@ -10,14 +10,6 @@ from api_twr_cln.app import app
 from api_twr_cln.handlers import get_user_by_api_key, create_user_with_api_key
 
 
-# import logging
-# logging.basicConfig()
-# logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
-
-#
-# asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-
-
 @pytest.mark.asyncio
 async def test_root(async_client):
     response = await async_client.get("/")
@@ -57,3 +49,9 @@ async def test_create_user(async_db):
         result = await session.execute(select(User).filter(User.api_key == "test3"))
         user = result.scalars().first()
         assert user.api_key == "test3"
+
+
+@pytest.mark.asyncio
+async def test_create_tweet(async_db, async_client):
+    payload = {"tweet_data": "qwe", "tweet_media_ids": []}
+    response = await async_client.post("/api/tweets", data=payload, headers={"api_key": "test"})

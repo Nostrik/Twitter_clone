@@ -25,7 +25,7 @@ logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
-DROP_FIRST = True
+DROP_FIRST = False
 # logger.info(sys.path)
 
 
