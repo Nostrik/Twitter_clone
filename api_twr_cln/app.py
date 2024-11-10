@@ -165,6 +165,7 @@ async def create_tweet(
     # if api_key != "valid_api_key":
     #     raise HTTPException(status_code=403, detail="Invalid API key")
     # Сначала находим пользователя
+    logger.debug(f"api_key: {api_key}")
     async with async_session() as session:
         async with session.begin():
             # Находим юзера по id

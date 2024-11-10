@@ -31,8 +31,8 @@ async def async_db() -> AsyncSession:
         await session.begin()
         yield session
         await session.close()
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    # async with engine.begin() as conn:
+    #     await conn.run_sync(Base.metadata.drop_all)
 
 
 @pytest_asyncio.fixture(scope="session")
