@@ -25,7 +25,7 @@ logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
 tweets_data = TWEETS_DATA
-DROP_FIRST = True
+DROP_FIRST = False
 # logger.info(sys.path)
 
 
@@ -103,6 +103,7 @@ async def start_page(api_key: str = Header(default=None)):
                 .filter(User.api_key == api_key)
                 .options(joinedload(User.followers).joinedload(Subscription.follower)))
             user = result.scalars().first()
+    logger.debug("BREAKPOINT")
     if user:
         followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
                           for follower in user.followers]
@@ -165,6 +166,7 @@ async def create_tweet(
     # if api_key != "valid_api_key":
     #     raise HTTPException(status_code=403, detail="Invalid API key")
     # Сначала находим пользователя
+    logger.debug(f"api_key: {api_key}")
     async with async_session() as session:
         async with session.begin():
             # Находим юзера по id

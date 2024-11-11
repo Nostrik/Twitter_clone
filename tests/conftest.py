@@ -15,14 +15,9 @@ DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_te
 engine = create_async_engine(DATABASE_URL)
 Base.metadata.bind = engine
 
-DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
-engine = create_async_engine(DATABASE_URL)
-async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
-
 
 @pytest_asyncio.fixture(scope="function")
 async def async_db() -> AsyncSession:
-    DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
     engine = create_async_engine(DATABASE_URL)
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
     async with engine.begin() as conn:
