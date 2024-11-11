@@ -9,7 +9,7 @@ users_data = [
 ]
 
 
-async def create_user_with_api_key(api_key: str, username: str, async_session: AsyncSession):
+async def create_user_with_api_key (api_key: str, username: str):
     async with async_session as session:
         async with session.begin():
             db_user = User(username=username, api_key=api_key, created_at=datetime.now())
@@ -17,9 +17,6 @@ async def create_user_with_api_key(api_key: str, username: str, async_session: A
             await session.commit()
             await session.refresh(db_user)
             return db_user
-
-
-# async def create_user_2
 
 
 async def get_user_by_api_key(api_key: str):
