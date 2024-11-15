@@ -54,4 +54,5 @@ async def test_create_user(async_db):
 @pytest.mark.asyncio
 async def test_create_tweet(async_client):
     payload = {"tweet_data": "qwe"}
-    response = await async_client.post("/api/tweets", headers={"api_key": "test"}, json=payload)
+    response = await async_client.post("/api/tweets", headers={"Api_key": "test"}, json=payload)
+    assert response.status_code == 201

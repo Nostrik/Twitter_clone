@@ -171,6 +171,7 @@ async def create_tweet(
             # Находим юзера по id
             result = await session.execute(select(User).filter(User.api_key == api_key))
             user = result.scalars().first()
+            logger.debug(f"user: {user}")
             # Извлекаем изображения по id
             existing_images = await session.execute(
                 select(Image).filter(Image.id.in_(tweet.tweet_media_ids))

@@ -160,7 +160,7 @@ async def get_profile_by_id(id: int):
 )
 async def create_tweet(
         tweet: TweetCreate,
-        api_key: str = Header(default="test"),
+        api_key: str = Header(default=None),
 ):
     # if api_key != "valid_api_key":
     #     raise HTTPException(status_code=403, detail="Invalid API key")
