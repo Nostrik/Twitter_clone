@@ -15,24 +15,17 @@ DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_te
 engine = create_async_engine(DATABASE_URL)
 Base.metadata.bind = engine
 
-DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
-engine = create_async_engine(DATABASE_URL)
-async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
-
-async def override_get_session():
-    async with async_session() as session:
+async def override_get_session(async_session):
+    async with async_session as session:
         yield session
-
-
-app.dependency_overrides[get_db] = override_get_session
 
 
 @pytest_asyncio.fixture(scope="function")
 async def async_db() -> AsyncSession:
-    DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
     engine = create_async_engine(DATABASE_URL)
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    app.dependency_overrides[get_db] = override_get_session
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     async with async_session() as session:

@@ -94,15 +94,19 @@ async def create_user(session: AsyncSession, users_data: List):
 
 
 @app.get("/api/users/me")
-async def start_page(api_key: str = Header(default=None)):
+async def start_page(
+        api_key: str = Header(default=None),
+        _session: AsyncSession = Depends(get_db),
+):
     logger.debug(f"api_key: {api_key}")
-    async with async_session() as session:
-        async with session.begin():
-            result = await session.execute(
-                select(User)
-                .filter(User.api_key == api_key)
-                .options(joinedload(User.followers).joinedload(Subscription.follower)))
-            user = result.scalars().first()
+    # async with async_session() as session:
+    #     async with session.begin():
+    result = await _session.execute(
+        select(User)
+        .filter(User.api_key == api_key)
+        .options(joinedload(User.followers).joinedload(Subscription.follower)))
+    user = result.scalars().first()
+    logger.debug("BREAKPOINT")
     if user:
         followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
                           for follower in user.followers]
@@ -114,7 +118,7 @@ async def start_page(api_key: str = Header(default=None)):
                 "folowers": followers_list,
             }
         }
-        return answer
+    return answer
     logger.error("Invalid API_KEY for Users")
     # return {"result": False, "error_type": "Authentication", "error_message": "api_key not found"}
 
@@ -161,37 +165,37 @@ async def get_profile_by_id(id: int):
 async def create_tweet(
         tweet: TweetCreate,
         api_key: str = Header(default=None),
+        _session: AsyncSession = Depends(get_db)
 ):
     # if api_key != "valid_api_key":
     #     raise HTTPException(status_code=403, detail="Invalid API key")
     # Сначала находим пользователя
     logger.debug(f"api_key: {api_key}")
-    async with async_session() as session:
-        async with session.begin():
-            # Находим юзера по id
-            result = await session.execute(select(User).filter(User.api_key == api_key))
-            user = result.scalars().first()
-            logger.debug(f"user: {user}")
-            # Извлекаем изображения по id
-            existing_images = await session.execute(
-                select(Image).filter(Image.id.in_(tweet.tweet_media_ids))
-            )
-            existing_images = existing_images.scalars().all()
-            for im in existing_images:
-                logger.debug(f"image.path: {im.path}")
-            new_tweet = Tweet(
-                text=tweet.tweet_data,
-                created_at=datetime.datetime.now(),
-                user_id=user.id,
-            )
-            if existing_images:
-                for image in existing_images:
-                    new_tweet.images.append(image)
-        session.add(new_tweet)
-        await session.commit()  # Здесь ID будет автоматически присвоен
-        tweet_id = new_tweet.id
-        logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
-        return {"result": True, "tweet_id": tweet_id}
+    # async with async_session() as session:
+    #     async with session.begin():
+        # Находим юзера по id
+    result = await _session.execute(select(User).filter(User.api_key == api_key))
+    user = result.scalars().first()
+    # Извлекаем изображения по id
+    existing_images = await _session.execute(
+        select(Image).filter(Image.id.in_(tweet.tweet_media_ids))
+    )
+    existing_images = existing_images.scalars().all()
+    for im in existing_images:
+        logger.debug(f"image.path: {im.path}")
+    new_tweet = Tweet(
+        text=tweet.tweet_data,
+        created_at=datetime.datetime.now(),
+        user_id=user.id,
+    )
+    if existing_images:
+        for image in existing_images:
+            new_tweet.images.append(image)
+    _session.add(new_tweet)
+    await _session.commit()  # Здесь ID будет автоматически присвоен
+    tweet_id = new_tweet.id
+    logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
+    return {"result": True, "tweet_id": tweet_id}
 
 
 @app.post(
