@@ -3,6 +3,10 @@ import asyncio
 import sys
 import os
 
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi import Request
+
 # import logging
 # logging.basicConfig()
 # logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
@@ -121,6 +125,15 @@ async def start_page(
     return answer
     logger.error("Invalid API_KEY for Users")
     # return {"result": False, "error_type": "Authentication", "error_message": "api_key not found"}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    logger.error(f"Validation error: {exc}")
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors()},
+    )
 
 
 @app.get("/api/users/{id}")

@@ -60,5 +60,5 @@ async def test_create_user(async_db):
 
 @pytest.mark.asyncio
 async def test_start_page(async_client):
-    response = await async_client.get("/api/users/me")
+    response = await async_client.get("/api/users/me", headers={"api-key": "test"})
     assert response.status_code == 200
