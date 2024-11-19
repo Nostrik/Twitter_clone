@@ -37,7 +37,7 @@ async def get_db() -> AsyncSession:
     """"
     Функция для получения асинхронной сессии базы данных
     """
-    logger.info("Get AsyncSession")
+    logger.info("Get Original AsyncSession")
     async with async_session() as session:
         yield session
 
@@ -122,7 +122,7 @@ async def start_page(
                 "folowers": followers_list,
             }
         }
-    return answer
+        return answer
     logger.error("Invalid API_KEY for Users")
     # return {"result": False, "error_type": "Authentication", "error_message": "api_key not found"}
 

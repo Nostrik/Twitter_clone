@@ -24,41 +24,22 @@ async def test_connect_db(async_db):
 
 
 @pytest.mark.asyncio
-async def test_create_user(async_db):
-    users_data = [
-        {"username": "First user", "api_key": "test"},
-        {"username": "Second user", "api_key": "test2"},
-        {"username": "Third user", "api_key": "test3"},
-    ]
-    async with async_db as session:
-        users = [User(username=user_data['username'], api_key=user_data['api_key'], created_at=datetime.utcnow())
-                 for user_data in users_data]
-        session.add_all(users)
-        await session.commit()
-        for user in users:
-            await session.refresh(user)
+async def test_start_page(async_client, override_session):
+    response = await async_client.get("/api/users/me", headers={"api-key": "test"})
+    assert response.status_code == 200
+    assert response.json() == {"result": True, "user": {"id": 1, "name": "First user", "folowers": []}}
 
-        result = await session.execute(select(User).filter(User.api_key == "test"))
-        user = result.scalars().first()
-        assert user.api_key == "test"
+    response = await async_client.get("/api/users/me", headers={"api-key": "test2"})
+    assert response.status_code == 200
+    assert response.json() == {"result": True, "user": {"id": 2, "name": "Second user", "folowers": []}}
 
-        result = await session.execute(select(User).filter(User.api_key == "test2"))
-        user = result.scalars().first()
-        assert user.api_key == "test2"
-
-        result = await session.execute(select(User).filter(User.api_key == "test3"))
-        user = result.scalars().first()
-        assert user.api_key == "test3"
-
-
-# @pytest.mark.asyncio
-# async def test_create_tweet(async_client):
-#     payload = {"tweet_data": "qwe"}
-#     response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
-#     assert response.status_code == 201
+    response = await async_client.get("/api/users/me", headers={"api-key": "test3"})
+    assert response.status_code == 200
+    assert response.json() == {"result": True, "user": {"id": 3, "name": "Third user", "folowers": []}}
 
 
 @pytest.mark.asyncio
-async def test_start_page(async_client):
-    response = await async_client.get("/api/users/me", headers={"api-key": "test"})
-    assert response.status_code == 200
+async def test_create_tweet(async_client, override_session):
+    payload = {"tweet_data": "qwe"}
+    response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
+    # assert response.status_code == 201

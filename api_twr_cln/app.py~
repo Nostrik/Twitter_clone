@@ -37,7 +37,7 @@ async def get_db() -> AsyncSession:
     """"
     Функция для получения асинхронной сессии базы данных
     """
-    logger.info("Get AsyncSession")
+    logger.info("Get Original AsyncSession")
     async with async_session() as session:
         yield session
 
@@ -100,10 +100,8 @@ async def create_user(session: AsyncSession, users_data: List):
 @app.get("/api/users/me")
 async def start_page(
         api_key: str = Header(default=None),
-        request: str = Header(default=None),
         _session: AsyncSession = Depends(get_db),
 ):
-    logger.debug(f"request: {request.headers}")
     logger.debug(f"api_key: {api_key}")
     # async with async_session() as session:
     #     async with session.begin():

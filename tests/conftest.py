@@ -2,21 +2,21 @@ import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from contextlib import asynccontextmanager
 from typing import List
+from datetime import datetime
 
 from api_twr_cln.app import app, get_db
 from api_twr_cln.database.base import Base
+from api_twr_cln.models import User
 
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
-engine = create_async_engine(DATABASE_URL)
-Base.metadata.bind = engine
-
 
 @pytest_asyncio.fixture(scope="function")
 async def async_db() -> AsyncSession:
+    DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
     engine = create_async_engine(DATABASE_URL)
+    Base.metadata.bind = engine
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
     async with engine.begin() as conn:
@@ -24,19 +24,28 @@ async def async_db() -> AsyncSession:
 
     async with async_session() as session:
         await session.begin()
+        users_data = [
+            {"username": "First user", "api_key": "test"},
+            {"username": "Second user", "api_key": "test2"},
+            {"username": "Third user", "api_key": "test3"},
+        ]
+        users = [User(username=user_data['username'], api_key=user_data['api_key'], created_at=datetime.utcnow())
+                 for user_data in users_data]
+        session.add_all(users)
+        await session.commit()
+        for user in users:
+            await session.refresh(user)
         yield session
 
-        # await session.close()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 
 
 @pytest_asyncio.fixture(scope="function")
-async def override_session(async_db, app):
-    async_session = async_db
+async def override_session(async_db):
+    global app
     async def override_get_session():
-        async with async_session() as session:
-            yield session
+        yield async_db
     app.dependency_overrides[get_db] = override_get_session
     yield
 
