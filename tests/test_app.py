@@ -40,6 +40,6 @@ async def test_start_page(async_client, override_session):
 
 @pytest.mark.asyncio
 async def test_create_tweet(async_client, override_session):
-    payload = {"tweet_data": "qwe"}
+    payload = {"tweet_data": "qwe", "tweet.tweet_media_ids": [1, 2]}
     response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
     # assert response.status_code == 201

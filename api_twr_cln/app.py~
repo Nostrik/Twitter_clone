@@ -122,7 +122,7 @@ async def start_page(
                 "folowers": followers_list,
             }
         }
-    return answer
+        return answer
     logger.error("Invalid API_KEY for Users")
     # return {"result": False, "error_type": "Authentication", "error_message": "api_key not found"}
 
