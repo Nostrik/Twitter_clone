@@ -39,6 +39,15 @@ async def test_start_page(async_client, override_session):
 
 
 @pytest.mark.asyncio
+async def test_medias(async_client, override_session, tmp_path):
+    dummy_file = tmp_path / "test_image.jpg"
+    response = await async_client.post(
+        "/api/medias", headers={"api-key": "test"}, files={"file": ("test_image.jpg", dummy_file, "image/jpeg")}
+    )
+    assert response.status_code == 200
+
+
+@pytest.mark.asyncio(scope="function")
 async def test_create_tweet(async_client, override_session):
     payload = {"tweet_data": "qwe", "tweet.tweet_media_ids": []}
     response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)

@@ -44,6 +44,7 @@ async def async_db() -> AsyncSession:
 @pytest_asyncio.fixture(scope="function")
 async def override_session(async_db):
     global app
+
     async def override_get_session():
         yield async_db
     app.dependency_overrides[get_db] = override_get_session
@@ -54,3 +55,10 @@ async def override_session(async_db):
 async def async_client() -> AsyncClient:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as client:
         yield client
+
+
+@pytest_asyncio.fixture(scope="session")
+async def tmp_file(tmp_path):
+    dummy_file = tmp_path /"testimage.png"
+    dummy_file.write_text("test")
+    yield dummy_file

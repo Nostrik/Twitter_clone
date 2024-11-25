@@ -7,9 +7,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi import Request
 
-import logging
-logging.basicConfig()
-logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
+# import logging
+# logging.basicConfig()
+# logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
 from typing import List
 from contextlib import asynccontextmanager
@@ -110,7 +110,6 @@ async def start_page(
         .filter(User.api_key == api_key)
         .options(joinedload(User.followers).joinedload(Subscription.follower)))
     user = result.scalars().first()
-    logger.debug("BREAKPOINT")
     if user:
         followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
                           for follower in user.followers]
@@ -130,8 +129,9 @@ async def start_page(
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     logger.error(f"Validation error: {exc}")
+    logger.debug(f"Validation error: {exc.errors()}")
     return JSONResponse(
-        status_code=422,
+        status_code=400,
         content={"detail": exc.errors()},
     )
 
@@ -189,11 +189,13 @@ async def create_tweet(
         # Находим юзера по id
     result = await _session.execute(select(User).filter(User.api_key == api_key))
     user = result.scalars().first()
+    logger.debug(f"user: {user}")
     # Извлекаем изображения по id
     existing_images = await _session.execute(
         select(Image).filter(Image.id.in_(tweet.tweet_media_ids))
     )
     existing_images = existing_images.scalars().all()
+    logger.debug(f"existing_images: {existing_images}")
     for im in existing_images:
         logger.debug(f"image.path: {im.path}")
     new_tweet = Tweet(
@@ -216,8 +218,13 @@ async def create_tweet(
     summary="Загрузка файлов из твита",
     description="Загрузка происходит через отправку формы"
 )
-async def media_upload(file: UploadFile = File(...), api_key: str = Header(default=None)):
+async def media_upload(
+        file: UploadFile = File(...), api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)
+):
     save_path = os.path.join("media", file.filename)
+    logger.debug(f"file.filename: {file.filename}")
+    logger.debug(f"save_path: {save_path}")
+    logger.debug(f"api_key: {api_key}")
     with open(save_path, "wb") as image:
         content = await file.read()
         image.write(content)
@@ -226,10 +233,19 @@ async def media_upload(file: UploadFile = File(...), api_key: str = Header(defau
     new_image = Image(
         path=save_path,
     )
-    async with async_session() as session:
-        async with session.begin():
-            session.add(new_image)
+    # async with async_session() as session:
+    #     async with session.begin():
+    _session.add(new_image)
     return {"result": True, "media_id": new_image.id}
+
+
+# @app.middleware("http")
+# async def log_requests(request: Request, call_next):
+#     logger.info(f"{request.method} {request.url}")
+#     response = await call_next(request)
+#     logger.info(f"{response.status_code}")
+#     logger.debug(f"response.headers: {response.headers}")
+#     return response
 
 
 @app.delete(
