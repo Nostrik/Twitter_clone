@@ -27,24 +27,29 @@ async def get_user_by_api_key(api_key: str):
             return user
 
 
-async def get_tweet_by_id(tweet_id: str):
+async def get_tweet_by_id(tweet_id: str, session: AsyncSession = None):
     tweet_id = int(tweet_id)
-    async with async_session() as session:
-        async with session.begin():
-            result = await session.execute(select(Tweet).filter(Tweet.id == tweet_id))
-            tweet = result.scalars().first()
-            return tweet
+    result = await session.execute(select(Tweet).filter(Tweet.id == tweet_id))
+    tweet = result.scalars().first()
+    return tweet
 
 
-async def get_tweet_by_id_with_likes(tweet_id: str):
+# async def get_tweet_by_id_with_likes(tweet_id: str, session: AsyncSession = None):
+#     tweet_id = int(tweet_id)
+#     async with session as sess:
+#         async with sess.begin():
+#             result = await sess.execute(select(Tweet).options(selectinload(Tweet.likes))
+#                                            .filter(Tweet.id == tweet_id)
+#                                            )
+#             tweet = result.scalars().first()
+#             return tweet
+async def get_tweet_by_id_with_likes(tweet_id: str, session: AsyncSession = None):
     tweet_id = int(tweet_id)
-    async with async_session() as session:
-        async with session.begin():
-            result = await session.execute(select(Tweet).options(selectinload(Tweet.likes))
-                                           .filter(Tweet.id == tweet_id)
-                                           )
-            tweet = result.scalars().first()
-            return tweet
+    result = await session.execute(select(Tweet).options(selectinload(Tweet.likes))
+                                   .filter(Tweet.id == tweet_id)
+                                   )
+    tweet = result.scalars().first()
+    return tweet
 
 
 async def get_tweet_by_id_with_likes_and_users(tweet_id: str):
@@ -88,12 +93,11 @@ async def delete_like_for_tweet_by_user_id(tweet_id: str, user_id: int):
                 return False
 
 
-async def delete_tweet_by_id(tweet_id: str):
+async def delete_tweet_by_id(tweet_id: str, session: AsyncSession = None):
     tweet_id = int(tweet_id)
-    async with async_session() as session:
-        async with session.begin():
-            await session.execute(delete(Tweet).where(Tweet.id == tweet_id))
-            return True
+    await session.execute(delete(Tweet).where(Tweet.id == tweet_id))
+    await session.commit()
+    return True
 
 
 async def create_like(user: User, tweet: Tweet):

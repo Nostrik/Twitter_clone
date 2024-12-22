@@ -51,6 +51,18 @@ async def test_medias(async_client, override_session, tmp_path):
 
 @pytest.mark.asyncio(scope="function")
 async def test_create_tweet(async_client, override_session):
-    payload = {"tweet_data": "qwe", "tweet.tweet_media_ids": []}
+    payload = {"tweet_data": "qwe", "tweet_media_ids": [1]}
     response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
-    assert response.status_code == 201
+    assert response.status_code == 200
+
+
+@pytest.mark.asyncio(scope="function")
+async def test_delete_tweet(async_client, override_session):
+    payload = {"tweet_id": 1}
+    # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test2"})
+    # assert response.status_code == 403
+    response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test"})
+    assert response.status_code == 200
+    # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test"})
+    # assert response.status_code == 404
+

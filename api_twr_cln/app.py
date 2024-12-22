@@ -184,6 +184,8 @@ async def create_tweet(
     #     raise HTTPException(status_code=403, detail="Invalid API key")
     # Сначала находим пользователя
     logger.debug(f"api_key: {api_key}")
+    logger.debug(f"tweet.tweet_data: {tweet.tweet_data}")
+    logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
     # async with async_session() as session:
     #     async with session.begin():
         # Находим юзера по id
@@ -258,10 +260,11 @@ async def media_upload(
         "Если текущий пользователь не является владельцем, возвращает ошибку 403"
     ),
 )
-async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
+async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
     logger.debug(f"tweet_id: {tweet_id}")
     logger.debug(f"api_key: {api_key}")
-    tweet = await get_tweet_by_id_with_likes(tweet_id)
+    tweet = await get_tweet_by_id_with_likes(tweet_id, session=_session)
+    logger.debug("BreakPoint")
     if tweet:
         if tweet.likes:
             logger.debug(f'LIKES FOUND')
@@ -269,7 +272,7 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None)):
                 async with session.begin():
                     for like in tweet.likes:
                         await delete_like_for_tweet(like)
-        await delete_tweet_by_id(tweet_id)
+        await delete_tweet_by_id(tweet_id, session=_session)
         logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
