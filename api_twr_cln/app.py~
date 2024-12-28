@@ -273,7 +273,6 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
                     for like in tweet.likes:
                         await delete_like_for_tweet(like)
         await delete_tweet_by_id(tweet_id, session=_session)
-        await _session.commit()
         logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}
 
@@ -301,7 +300,11 @@ async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
     return {"result": True}
 
 
-@app.delete(
+@app.delete((.venv3temp) PS C:\Users\Maxim\PycharmProjects\python_advanced_diploma> git credential-cache --timeout=3600
+error: unknown option `timeout=3600'
+usage: git credential-cache [options] <action>
+
+    credential-cache is disabled in this build of Git
     "/api/tweets/{tweet_id}/likes",
     summary="Убрать лайк с твита",
     description=(
