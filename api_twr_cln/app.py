@@ -286,15 +286,18 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
         "Если пользователь уже поставил лайк, возвращает сообщение об этом"
     ),
 )
-async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
-    user = await get_user_by_api_key(api_key)
-    tweet_with_likes_and_user = await get_tweet_by_id_with_likes_and_users(tweet_id)
+async def like_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+    logger.debug(f"tweet_id: {tweet_id}, api_key: {api_key}")
+    user = await get_user_by_api_key(api_key, session=_session)
+    logger.debug(f"user: {user}")
+    tweet_with_likes_and_user = await get_tweet_by_id_with_likes_and_users(tweet_id, session=_session)
+    logger.debug(f"tweet_with_likes_and_user: {tweet_with_likes_and_user}")
     if tweet_with_likes_and_user.user.id == user.id:
         return {"result": False}
     if tweet_with_likes_and_user.likes:
         for like in tweet_with_likes_and_user.likes:
             if like.user.api_key == api_key:
-                await delete_like_for_tweet_by_user_id(tweet_id, user.id)
+                await delete_like_for_tweet_by_user_id(tweet_id, user.id, session=_session)
                 return {"result": True}
     await create_like(user, tweet_with_likes_and_user)
     return {"result": True}
@@ -309,9 +312,9 @@ async def like_tweet(tweet_id: str,  api_key: str = Header(default=None)):
         "Если пользователь на ставил лайк, возвращает сообщение об этом."
     ),
 )
-async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None)):
-    user = await get_user_by_api_key(api_key)
-    tweet = await get_tweet_by_id(tweet_id)
+async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+    user = await get_user_by_api_key(api_key, session=_session)
+    tweet = await get_tweet_by_id(tweet_id, session=_session)
     return {"result": True}
 
 

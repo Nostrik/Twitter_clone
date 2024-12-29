@@ -66,3 +66,18 @@ async def test_delete_tweet(async_client, override_session):
     # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test"})
     # assert response.status_code == 404
 
+
+@pytest.mark.sayncio(scope="function")
+async def test_like_tweet(async_client, override_session):
+    payload = {"tweet_data": "qwe", "tweet_media_ids": [1]}
+    await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
+    payload = {"tweet_id": 1}
+    response = await async_client.post(f"/api/tweets/{payload['tweet_id']}/likes", headers={"api-key": "test"})
+    assert response.status_code == 200
+
+
+@pytest.mark.asyncio(scope="function")
+async def test_unlike_tweet(async_client, override_session):
+    payload = {"tweet_id": 1}
+    response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}/likes", headers={"api-key": "test"})
+    assert response.status_code == 200
