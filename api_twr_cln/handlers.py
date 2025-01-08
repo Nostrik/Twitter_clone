@@ -1,5 +1,5 @@
 from datetime import datetime
-from api_twr_cln.models import User, Tweet, Like
+from api_twr_cln.models import User, Tweet, Like, Subscription
 from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, delete, desc, joinedload
 
 users_data = [
@@ -31,6 +31,13 @@ async def get_user_by_api_key(api_key: str, session: AsyncSession = None):
     return user
 
 
+async def get_user_by_id(user_id: str, session: AsyncSession = None):
+    user_id = int(user_id)
+    result = await session.execute(select(User).filter(User.id == user_id))
+    user = result.scalars().first()
+    return user
+
+
 async def get_tweet_by_id(tweet_id: str, session: AsyncSession = None):
     tweet_id = int(tweet_id)
     result = await session.execute(select(Tweet).filter(Tweet.id == tweet_id))
@@ -54,6 +61,14 @@ async def get_tweet_by_id_with_likes(tweet_id: str, session: AsyncSession = None
                                    )
     tweet = result.scalars().first()
     return tweet
+
+
+async def get_subscription_by_follower_id_and_followed_id(follower_id: str, followed_id: str, session: AsyncSession = None):
+    follower_id = int(follower_id)
+    followed_id = int(followed_id)
+    result = await session.execute(select(Subscription).filter_by(follower_id=follower_id,followed_id=followed_id))
+    subscription = result.scalars().first()
+    return subscription
 
 
 # async def get_tweet_by_id_with_likes_and_users(tweet_id: str):
@@ -125,19 +140,28 @@ async def delete_tweet_by_id(tweet_id: str, session: AsyncSession = None):
     return True
 
 
-async def create_like(user: User, tweet: Tweet):
-    async with async_session() as session:
-        async with session.begin():
-            new_like = Like(
-                user_id=user.id,
-                tweet_id=tweet.id,
-            )
-            session.add(new_like)
-            return new_like
+async def create_like(user: User, tweet: Tweet, session: AsyncSession = None):
+    # async with async_session() as session:
+    #     async with session.begin():
+    #         new_like = Like(
+    #             user_id=user.id,
+    #             tweet_id=tweet.id,
+    #         )
+    #         session.add(new_like)
+    #         return new_like
+    new_like = Like(
+        user_id=user.id, tweet_id=tweet.id, created_at=datetime.now()
+    )
+    await session.add(new_like)
+    return new_like
 
 
-async def delete_llike():
-    pass
+async def get_all_tweets_with_user_images_likes_ordered_by_created_at_desc(session: AsyncSession = None):
+    result = await session.execute(select(Tweet).options(selectinload(Tweet.user)
+                                                         ,selectinload(Tweet.images)
+                                                         ,selectinload(Tweet.likes)).order_by(Tweet.created_at.desc()))
+    tweets = result.scalars().all()
+    return tweets
 
 
 # GET /api/tweets
