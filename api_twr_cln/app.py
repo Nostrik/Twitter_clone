@@ -21,16 +21,16 @@ sys.path.insert(0, '..')
 from api_twr_cln.schemas import TweetCreate
 from api_twr_cln.models import User, Tweet, Subscription, Image, Like
 from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, joinedload
-from api_twr_cln.handlers import (TWEETS_DATA, users_data, get_user_by_api_key, get_tweet_by_id, create_like,
+from api_twr_cln.handlers import (users_data, get_user_by_api_key, get_tweet_by_id, create_like,
                                   delete_tweet_by_id, get_tweet_by_id_with_likes, delete_like_for_tweet,
                                   delete_like_for_tweet_by_user_id, get_tweet_by_id_with_likes_and_users,
                                   get_user_by_id, get_subscription_by_follower_id_and_followed_id,
-                                  get_all_tweets_with_user_images_likes_ordered_by_created_at_desc)
+                                  get_all_tweets_with_user_images_likes_ordered_by_created_at_desc,
+                                  create_subscription)
 
 logger.remove()
 logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
                                              "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
-tweets_data = TWEETS_DATA
 DROP_FIRST = False
 # logger.info(sys.path)
 
@@ -39,7 +39,7 @@ async def get_db() -> AsyncSession:
     """"
     Функция для получения асинхронной сессии базы данных
     """
-    logger.info("Get Original AsyncSession")
+    logger.debug("Get Original AsyncSession")
     async with async_session() as session:
         yield session
 
@@ -105,8 +105,6 @@ async def start_page(
         _session: AsyncSession = Depends(get_db),
 ):
     logger.debug(f"api_key: {api_key}")
-    # async with async_session() as session:
-    #     async with session.begin():
     result = await _session.execute(
         select(User)
         .filter(User.api_key == api_key)
@@ -129,7 +127,7 @@ async def start_page(
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_exception_handler(request: Request, exc: RequestValidationError):
+async def validation_exception_handler(exc: RequestValidationError):
     logger.error(f"Validation error: {exc}")
     logger.debug(f"Validation error: {exc.errors()}")
     return JSONResponse(
@@ -188,8 +186,6 @@ async def create_tweet(
     logger.debug(f"api_key: {api_key}")
     logger.debug(f"tweet.tweet_data: {tweet.tweet_data}")
     logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
-    # async with async_session() as session:
-    #     async with session.begin():
         # Находим юзера по id
     result = await _session.execute(select(User).filter(User.api_key == api_key))
     user = result.scalars().first()
@@ -237,8 +233,6 @@ async def media_upload(
     new_image = Image(
         path=save_path,
     )
-    # async with async_session() as session:
-    #     async with session.begin():
     _session.add(new_image)
     return {"result": True, "media_id": new_image.id}
 
@@ -300,8 +294,10 @@ async def like_tweet(tweet_id: str,  api_key: str = Header(default=None), _sessi
         for like in tweet_with_likes_and_user.likes:
             if like.user.api_key == api_key:
                 await delete_like_for_tweet_by_user_id(tweet_id, user.id, session=_session)
+                logger.debug("Like has been deleted")
                 return {"result": True}
-    await create_like(user, tweet_with_likes_and_user)
+    await create_like(user, tweet_with_likes_and_user, session=_session)
+    logger.debug("Like has been created")
     return {"result": True}
 
 
@@ -332,27 +328,10 @@ async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
 async def follow_user(user_id: str, api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
     logger.debug(f"user_id: {user_id}")
     logger.debug(f"api_key: {api_key}")
-    # user_id = int(user_id)
-    # async with async_session() as session:
-    #     async with session.begin():
-    #         query_user = await session.execute(select(User).filter(User.api_key == api_key))
-    #         current_user = query_user.scalars().first()
-    #         query_follow_user = await session.execute(select(User).filter(User.id == user_id))
-    #         user_follow = query_follow_user.scalars().first()
-    #         new_subs = Subscription(
-    #             follower_id=current_user.id,
-    #             followed_id=user_follow.id,
-    #         )
-    #         session.add(new_subs)
-
-    # user_id = str(user_id)
     current_user = await get_user_by_api_key(api_key, session=_session)
     user_follow = await get_user_by_id(user_id, session=_session)
-    new_subs = Subscription(
-        follower_id=current_user.id,
-        followed_id=user_follow.id,
-    )
-    _session.add(new_subs)
+    new_subs = await create_subscription(current_user.id, user_follow.id, session=_session)
+    logger.debug(f"new_subs: {new_subs}")
     return {"result": True}
 
 
@@ -368,33 +347,17 @@ async def follow_user(user_id: str, api_key: str = Header(default=None), _sessio
 async def unfollow_user(user_id: str, api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
     logger.debug(f"user_id: {user_id}")
     logger.debug(f"api_key: {api_key}")
-    # user_id = int(user_id)
-    # async with async_session() as session:
-    #     async with session.begin():
-    #         query_user = await session.execute(select(User).filter(User.api_key == api_key))
-    #         current_user = query_user.scalars().first()
-    #         query_follow_user = await session.execute(select(User).filter(User.id == user_id))
-    #         user_follow = query_follow_user.scalars().first()
-    #
-    #         subscription = await session.execute(
-    #             select(Subscription).filter_by(follower_id=current_user.id, followed_id=user_follow.id)
-    #         )
-    #         subscription_instance = subscription.scalars().first()
-    #
-    #         if subscription_instance:
-    #             logger.debug(f"catch subscription")
-    #             await session.delete(subscription_instance)
-    #             logger.info(f"subscription delete")
-    #         else:
-    #             logger.info(f"subscription NOT FOUND")
-    #
-    # user_id = str(user_id)
     current_user = await get_user_by_api_key(api_key, session=_session)
     user_follow = await get_user_by_id(user_id, session=_session)
     subscription = await get_subscription_by_follower_id_and_followed_id(
         current_user.id, user_follow.id, session=_session
     )
-
+    if subscription:
+        logger.debug(f"FIND subscription")
+        await _session.delete(subscription)
+        await _session.commit()
+    else:
+        logger.info(f"subscription NOT FOUND")
     return {"result": True}
 
 
