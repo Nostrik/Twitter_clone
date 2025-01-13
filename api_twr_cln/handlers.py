@@ -71,11 +71,12 @@ async def get_tweet_by_id_with_likes_and_users(tweet_id: str, session: AsyncSess
     return tweet
 
 
-async def delete_like_for_tweet(like: Like):
-    async with async_session() as session:
-        async with session.begin():
-            await session.delete(like)
-            return True
+async def delete_like_for_tweet(like: Like, session: AsyncSession = None):
+    # async with async_session() as session:
+    #     async with session.begin():
+    await session.delete(like)
+    await session.commit()
+    return True
 
 
 async def delete_like_for_tweet_by_user_id(tweet_id: str, user_id: int, session: AsyncSession = None):

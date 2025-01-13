@@ -234,6 +234,7 @@ async def media_upload(
         path=save_path,
     )
     _session.add(new_image)
+    await _session.commit()
     return {"result": True, "media_id": new_image.id}
 
 
@@ -260,14 +261,14 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
     logger.debug(f"tweet_id: {tweet_id}")
     logger.debug(f"api_key: {api_key}")
     tweet = await get_tweet_by_id_with_likes(tweet_id, session=_session)
-    logger.debug("BreakPoint")
+
     if tweet:
         if tweet.likes:
             logger.debug(f'LIKES FOUND')
             async with async_session() as session:
                 async with session.begin():
                     for like in tweet.likes:
-                        await delete_like_for_tweet(like)
+                        await delete_like_for_tweet(like, session=_session)
         await delete_tweet_by_id(tweet_id, session=_session)
         logger.info(f"Tweet ids {tweet_id} has been delete")
     return {"result": True}

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture(loop_scope="function")
 async def async_db() -> AsyncSession:
     DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
     engine = create_async_engine(DATABASE_URL)
@@ -41,7 +41,7 @@ async def async_db() -> AsyncSession:
         await conn.run_sync(Base.metadata.drop_all)
 
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture(loop_scope="function")
 async def override_session(async_db):
     global app
 
@@ -51,13 +51,13 @@ async def override_session(async_db):
     yield
 
 
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture(loop_scope="session")
 async def async_client() -> AsyncClient:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as client:
         yield client
 
 
-@pytest_asyncio.fixture(scope="session")
+@pytest_asyncio.fixture(loop_scope="session")
 async def tmp_file(tmp_path):
     dummy_file = tmp_path /"testimage.png"
     dummy_file.write_text("test")

@@ -49,7 +49,7 @@ async def test_medias(async_client, override_session, tmp_path):
     assert response.status_code == 200
 
 
-@pytest.mark.asyncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_create_tweet(async_client, override_session):
     payload = {"tweet_data": "qwe", "tweet_media_ids": [1]}
     response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
@@ -57,7 +57,7 @@ async def test_create_tweet(async_client, override_session):
     assert response.json() == {"result": True, "tweet_id": 1}
 
 
-@pytest.mark.asyncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_delete_tweet(async_client, override_session):
     payload = {"tweet_id": 1}
     # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test2"})
@@ -69,7 +69,7 @@ async def test_delete_tweet(async_client, override_session):
     # assert response.status_code == 404
 
 
-@pytest.mark.sayncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_like_tweet(async_client, override_session):
     payload = {"tweet_data": "qwe", "tweet_media_ids": [1]}
     await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
@@ -78,7 +78,7 @@ async def test_like_tweet(async_client, override_session):
     assert response.status_code == 200
 
 
-@pytest.mark.asyncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_unlike_tweet(async_client, override_session):
     payload = {"tweet_id": 1}
     response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}/likes", headers={"api-key": "test"})
@@ -86,7 +86,7 @@ async def test_unlike_tweet(async_client, override_session):
     assert response.json() == {"result": True}
 
 
-@pytest.mark.asyncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_follow_user(async_client, override_session):
     payload = {"user_id": 2}
     response = await async_client.post(f"/api/users/{payload['user_id']}/follow", headers={"api-key": "test"})
@@ -94,7 +94,7 @@ async def test_follow_user(async_client, override_session):
     assert response.json() == {"result": True}
 
 
-@pytest.mark.asyncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_unfollow_user(async_client, override_session):
     payload = {"user_id": 2}
     response = await async_client.delete(f"/api/users/{payload['user_id']}/follow", headers={"api-key": "test"})
@@ -102,7 +102,7 @@ async def test_unfollow_user(async_client, override_session):
     assert response.json() == {"result": True}
 
 
-@pytest.mark.asyncio(scope="function")
+@pytest.mark.asyncio(loop_scope="function")
 async def test_get_tweets(async_client, override_session):
     response = await async_client.get("/api/tweets", headers={"api-key": "test"})
     assert response.status_code == 200
