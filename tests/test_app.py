@@ -5,7 +5,7 @@ from sqlalchemy.sql import text
 from sqlalchemy.future import select
 from datetime import datetime
 
-from api_twr_cln.models import User
+from api_twr_cln.models import Tweet
 from api_twr_cln.app import app
 from api_twr_cln.handlers import get_user_by_api_key, create_user_with_api_key
 
@@ -50,23 +50,33 @@ async def test_medias(async_client, override_session, tmp_path):
 
 
 @pytest.mark.asyncio(loop_scope="function")
-async def test_create_tweet(async_client, override_session):
+async def test_create_tweet(async_client, override_session, async_db):
     payload = {"tweet_data": "qwe", "tweet_media_ids": [1]}
     response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
     assert response.status_code == 200
     assert response.json() == {"result": True, "tweet_id": 1}
+    tweet_from_db = await async_db.execute(select(Tweet).filter(Tweet.id == 1))
+    tweet = tweet_from_db.scalars().first()
+    assert tweet is not None
+    assert tweet.text == "qwe"
+    assert tweet.id == 1
 
 
 @pytest.mark.asyncio(loop_scope="function")
 async def test_delete_tweet(async_client, override_session):
+    payload = {"tweet_data": "qwe", "tweet_media_ids": [1]}
+    response = await async_client.post("/api/tweets", headers={"api-key": "test"}, json=payload)
+
+    # payload = {"tweet_id": 99}
+    # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test"})
+    # assert response.status_code == 404
+
     payload = {"tweet_id": 1}
-    # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test2"})
-    # assert response.status_code == 403
+    response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test2"})
+    assert response.status_code == 403
     response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test"})
     assert response.status_code == 200
     assert response.json() == {"result": True}
-    # response = await async_client.delete(f"/api/tweets/{payload['tweet_id']}", headers={"api-key": "test"})
-    # assert response.status_code == 404
 
 
 @pytest.mark.asyncio(loop_scope="function")

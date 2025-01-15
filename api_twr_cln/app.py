@@ -260,8 +260,11 @@ async def media_upload(
 async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
     logger.debug(f"tweet_id: {tweet_id}")
     logger.debug(f"api_key: {api_key}")
-    tweet = await get_tweet_by_id_with_likes(tweet_id, session=_session)
-
+    tweet = await get_tweet_by_id_with_likes_and_users(tweet_id, session=_session)
+    logger.debug(f"tweet.user: {tweet.user}")
+    current_user = await get_user_by_api_key(api_key, session=_session)
+    if current_user.id != tweet.user.id:
+        raise HTTPException(status_code=403, detail="You do not have permission to delete this tweet")
     if tweet:
         if tweet.likes:
             logger.debug(f'LIKES FOUND')
@@ -271,7 +274,10 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
                         await delete_like_for_tweet(like, session=_session)
         await delete_tweet_by_id(tweet_id, session=_session)
         logger.info(f"Tweet ids {tweet_id} has been delete")
-    return {"result": True}
+        return {"result": True}
+    else:
+        raise HTTPException(status_code=404, detail="Tweet not found")
+
 
 
 @app.post(
@@ -280,7 +286,6 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
     description=(
         "Позволяет пользователю поставить лайк на твит по указанному ID."
         "Если твит не найден, возвращает ошибку 404."
-        "Если пользователь уже поставил лайк, возвращает сообщение об этом"
     ),
 )
 async def like_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
@@ -297,6 +302,8 @@ async def like_tweet(tweet_id: str,  api_key: str = Header(default=None), _sessi
                 await delete_like_for_tweet_by_user_id(tweet_id, user.id, session=_session)
                 logger.debug("Like has been deleted")
                 return {"result": True}
+    else:
+        raise HTTPException(status_code=404, detail="Tweet not found")
     await create_like(user, tweet_with_likes_and_user, session=_session)
     logger.debug("Like has been created")
     return {"result": True}
