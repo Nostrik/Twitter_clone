@@ -14,7 +14,9 @@ from sqlalchemy.orm import sessionmaker
 
 @pytest_asyncio.fixture(loop_scope="function")
 async def async_db() -> AsyncSession:
-    DATABASE_URL = 'postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db'
+    DATABASE_URL = (
+        "postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db"
+    )
     engine = create_async_engine(DATABASE_URL)
     Base.metadata.bind = engine
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
@@ -29,8 +31,14 @@ async def async_db() -> AsyncSession:
             {"username": "Second user", "api_key": "test2"},
             {"username": "Third user", "api_key": "test3"},
         ]
-        users = [User(username=user_data['username'], api_key=user_data['api_key'], created_at=datetime.utcnow())
-                 for user_data in users_data]
+        users = [
+            User(
+                username=user_data["username"],
+                api_key=user_data["api_key"],
+                created_at=datetime.utcnow(),
+            )
+            for user_data in users_data
+        ]
         session.add_all(users)
         await session.commit()
         for user in users:
@@ -47,18 +55,21 @@ async def override_session(async_db):
 
     async def override_get_session():
         yield async_db
+
     app.dependency_overrides[get_db] = override_get_session
     yield
 
 
 @pytest_asyncio.fixture(loop_scope="session")
 async def async_client() -> AsyncClient:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://localhost") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://localhost"
+    ) as client:
         yield client
 
 
 @pytest_asyncio.fixture(loop_scope="session")
 async def tmp_file(tmp_path):
-    dummy_file = tmp_path /"testimage.png"
+    dummy_file = tmp_path / "testimage.png"
     dummy_file.write_text("test")
     yield dummy_file
