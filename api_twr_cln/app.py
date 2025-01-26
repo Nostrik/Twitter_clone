@@ -16,27 +16,49 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header
 from loguru import logger
 
-sys.path.insert(0, '..')
+sys.path.insert(0, "..")
 
 from api_twr_cln.schemas import TweetCreate
 from api_twr_cln.models import User, Tweet, Subscription, Image, Like
-from api_twr_cln.database.base import engine, async_session, Base, AsyncSession, select, selectinload, joinedload
-from api_twr_cln.handlers import (users_data, get_user_by_api_key, get_tweet_by_id, create_like,
-                                  delete_tweet_by_id, get_tweet_by_id_with_likes, delete_like_for_tweet,
-                                  delete_like_for_tweet_by_user_id, get_tweet_by_id_with_likes_and_users,
-                                  get_user_by_id, get_subscription_by_follower_id_and_followed_id,
-                                  get_all_tweets_with_user_images_likes_ordered_by_created_at_desc,
-                                  create_subscription)
+from api_twr_cln.database.base import (
+    engine,
+    async_session,
+    Base,
+    AsyncSession,
+    select,
+    selectinload,
+    joinedload,
+)
+from api_twr_cln.handlers import (
+    users_data,
+    get_user_by_api_key,
+    get_tweet_by_id,
+    create_like,
+    delete_tweet_by_id,
+    get_tweet_by_id_with_likes,
+    delete_like_for_tweet,
+    delete_like_for_tweet_by_user_id,
+    get_tweet_by_id_with_likes_and_users,
+    get_user_by_id,
+    get_subscription_by_follower_id_and_followed_id,
+    get_all_tweets_with_user_images_likes_ordered_by_created_at_desc,
+    create_subscription,
+)
 
 logger.remove()
-logger.add(sys.stderr, level="DEBUG", format="<green>{level}</green>:     <magenta>"
-                                             "[ {function} ]</magenta> <yellow>{message}</yellow>", colorize=True)
+logger.add(
+    sys.stderr,
+    level="DEBUG",
+    format="<green>{level}</green>:     <magenta>"
+    "[ {function} ]</magenta> <yellow>{message}</yellow>",
+    colorize=True,
+)
 DROP_FIRST = False
 # logger.info(sys.path)
 
 
 async def get_db() -> AsyncSession:
-    """"
+    """ "
     Функция для получения асинхронной сессии базы данных
     """
     logger.debug("Get Original AsyncSession")
@@ -87,8 +109,8 @@ async def create_user(session: AsyncSession, users_data: List):
     users = []
     for user_data in users_data:
         db_user = User(
-            username=user_data['username'],
-            api_key=user_data['api_key'],
+            username=user_data["username"],
+            api_key=user_data["api_key"],
             created_at=datetime.datetime.now(),
         )
         users.append(db_user)
@@ -101,25 +123,28 @@ async def create_user(session: AsyncSession, users_data: List):
 
 @app.get("/api/users/me")
 async def start_page(
-        api_key: str = Header(default=None),
-        _session: AsyncSession = Depends(get_db),
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
 ):
     logger.debug(f"api_key: {api_key}")
     result = await _session.execute(
         select(User)
         .filter(User.api_key == api_key)
-        .options(joinedload(User.followers).joinedload(Subscription.follower)))
+        .options(joinedload(User.followers).joinedload(Subscription.follower))
+    )
     user = result.scalars().first()
     if user:
-        followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
-                          for follower in user.followers]
+        followers_list = [
+            {"id": follower.follower.id, "username": follower.follower.username}
+            for follower in user.followers
+        ]
         answer = {
             "result": True,
             "user": {
                 "id": user.id,
                 "name": user.username,
                 "folowers": followers_list,
-            }
+            },
         }
         return answer
     logger.error("Invalid API_KEY for Users")
@@ -145,17 +170,21 @@ async def get_profile_by_id(id: int):
                 .filter(User.id == id)
                 .options(
                     selectinload(User.followers).selectinload(Subscription.follower),
-                    selectinload(User.following).selectinload(Subscription.followed)
+                    selectinload(User.following).selectinload(Subscription.followed),
                 )
             )
             user = result.scalars().first()
     followers_list = []
     following_list = []
     if user:
-        followers_list = [{"id": follower.follower.id, "username": follower.follower.username}
-                          for follower in user.followers]
-        following_list = [{"id": following.followed.id, "username": following.followed.username}
-                          for following in user.following]
+        followers_list = [
+            {"id": follower.follower.id, "username": follower.follower.username}
+            for follower in user.followers
+        ]
+        following_list = [
+            {"id": following.followed.id, "username": following.followed.username}
+            for following in user.following
+        ]
     answer = {
         "result": True,
         "user": {
@@ -163,7 +192,7 @@ async def get_profile_by_id(id: int):
             "name": user.username,
             "followers": followers_list,
             "following": following_list,
-        }
+        },
     }
     return answer
 
@@ -173,12 +202,12 @@ async def get_profile_by_id(id: int):
     summary="Создание нового твита",
     description="Создает новый твит с текстом и необязательными медиафайлами"
     "Требуется действующий Api ключ для авторизации",
-    response_description="Результат создания нового твита с идентификатором нового твита"
+    response_description="Результат создания нового твита с идентификатором нового твита",
 )
 async def create_tweet(
-        tweet: TweetCreate,
-        api_key: str = Header(default=None),
-        _session: AsyncSession = Depends(get_db)
+    tweet: TweetCreate,
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
 ):
     # if api_key != "valid_api_key":
     #     raise HTTPException(status_code=403, detail="Invalid API key")
@@ -186,7 +215,7 @@ async def create_tweet(
     logger.debug(f"api_key: {api_key}")
     logger.debug(f"tweet.tweet_data: {tweet.tweet_data}")
     logger.debug(f"tweet.tweet_media_ids: {tweet.tweet_media_ids}")
-        # Находим юзера по id
+    # Находим юзера по id
     result = await _session.execute(select(User).filter(User.api_key == api_key))
     user = result.scalars().first()
     logger.debug(f"user: {user}")
@@ -216,10 +245,12 @@ async def create_tweet(
 @app.post(
     "/api/medias",
     summary="Загрузка файлов из твита",
-    description="Загрузка происходит через отправку формы"
+    description="Загрузка происходит через отправку формы",
 )
 async def media_upload(
-        file: UploadFile = File(...), api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)
+    file: UploadFile = File(...),
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
 ):
     save_path = os.path.join("media", file.filename)
     logger.debug(f"file.filename: {file.filename}")
@@ -253,21 +284,26 @@ async def media_upload(
     description=(
         "Удаляет твит по указанному ID."
         "Проверяет, что текущий пользователь является владельцем твита"
-        "Если твит не найден, возвращает ошибку 404."
         "Если текущий пользователь не является владельцем, возвращает ошибку 403"
     ),
 )
-async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+async def delete_tweet(
+    tweet_id: str,
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
+):
     logger.debug(f"tweet_id: {tweet_id}")
     logger.debug(f"api_key: {api_key}")
     tweet = await get_tweet_by_id_with_likes_and_users(tweet_id, session=_session)
     logger.debug(f"tweet.user: {tweet.user}")
     current_user = await get_user_by_api_key(api_key, session=_session)
     if current_user.id != tweet.user.id:
-        raise HTTPException(status_code=403, detail="You do not have permission to delete this tweet")
+        raise HTTPException(
+            status_code=403, detail="You do not have permission to delete this tweet"
+        )
     if tweet:
         if tweet.likes:
-            logger.debug(f'LIKES FOUND')
+            logger.debug(f"LIKES FOUND")
             async with async_session() as session:
                 async with session.begin():
                     for like in tweet.likes:
@@ -275,9 +311,6 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
         await delete_tweet_by_id(tweet_id, session=_session)
         logger.info(f"Tweet ids {tweet_id} has been delete")
         return {"result": True}
-    else:
-        raise HTTPException(status_code=404, detail="Tweet not found")
-
 
 
 @app.post(
@@ -288,18 +321,26 @@ async def delete_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
         "Если твит не найден, возвращает ошибку 404."
     ),
 )
-async def like_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+async def like_tweet(
+    tweet_id: str,
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
+):
     logger.debug(f"tweet_id: {tweet_id}, api_key: {api_key}")
     user = await get_user_by_api_key(api_key, session=_session)
     logger.debug(f"user: {user}")
-    tweet_with_likes_and_user = await get_tweet_by_id_with_likes_and_users(tweet_id, session=_session)
+    tweet_with_likes_and_user = await get_tweet_by_id_with_likes_and_users(
+        tweet_id, session=_session
+    )
     logger.debug(f"tweet_with_likes_and_user: {tweet_with_likes_and_user}")
     if tweet_with_likes_and_user.user.id == user.id:
         return {"result": False}
     if tweet_with_likes_and_user.likes:
         for like in tweet_with_likes_and_user.likes:
             if like.user.api_key == api_key:
-                await delete_like_for_tweet_by_user_id(tweet_id, user.id, session=_session)
+                await delete_like_for_tweet_by_user_id(
+                    tweet_id, user.id, session=_session
+                )
                 logger.debug("Like has been deleted")
                 return {"result": True}
     else:
@@ -312,13 +353,13 @@ async def like_tweet(tweet_id: str,  api_key: str = Header(default=None), _sessi
 @app.delete(
     "/api/tweets/{tweet_id}/likes",
     summary="Убрать лайк с твита",
-    description=(
-        "Позволяет пользователю убрать лайк с твита по указанному ID."
-        "Если твит не найден, возвращает ошибку 404."
-        "Если пользователь на ставил лайк, возвращает сообщение об этом."
-    ),
+    description=("Позволяет пользователю убрать лайк с твита по указанному ID."),
 )
-async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+async def unlike_tweet(
+    tweet_id: str,
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
+):
     user = await get_user_by_api_key(api_key, session=_session)
     tweet = await get_tweet_by_id(tweet_id, session=_session)
     return {"result": True}
@@ -329,16 +370,21 @@ async def unlike_tweet(tweet_id: str,  api_key: str = Header(default=None), _ses
     summary="Подписаться на пользователя",
     description=(
         "Позволяет пользователю подписаться на другого пользователя по указанному ID."
-        "Если пользователь пытается подписаться на самого себя, возвращает ошибку 400."
         "Если подписка успешна, возвращает результат операции"
     ),
 )
-async def follow_user(user_id: str, api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+async def follow_user(
+    user_id: str,
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
+):
     logger.debug(f"user_id: {user_id}")
     logger.debug(f"api_key: {api_key}")
     current_user = await get_user_by_api_key(api_key, session=_session)
     user_follow = await get_user_by_id(user_id, session=_session)
-    new_subs = await create_subscription(current_user.id, user_follow.id, session=_session)
+    new_subs = await create_subscription(
+        current_user.id, user_follow.id, session=_session
+    )
     logger.debug(f"new_subs: {new_subs}")
     return {"result": True}
 
@@ -352,7 +398,11 @@ async def follow_user(user_id: str, api_key: str = Header(default=None), _sessio
         "Если подписка успешна, возвращает результат операции"
     ),
 )
-async def unfollow_user(user_id: str, api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+async def unfollow_user(
+    user_id: str,
+    api_key: str = Header(default=None),
+    _session: AsyncSession = Depends(get_db),
+):
     logger.debug(f"user_id: {user_id}")
     logger.debug(f"api_key: {api_key}")
     current_user = await get_user_by_api_key(api_key, session=_session)
@@ -373,26 +423,19 @@ async def unfollow_user(user_id: str, api_key: str = Header(default=None), _sess
     "/api/tweets",
     summary="Получить ленту с твитами",
 )
-async def get_tweets(api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)):
+async def get_tweets(
+    api_key: str = Header(default=None), _session: AsyncSession = Depends(get_db)
+):
     # logger.debug(f"api_key: {api_key}")
     auth_user = await get_user_by_api_key(api_key, session=_session)
 
     if auth_user:
-        # async with async_session() as session:
-        #     async with session.begin():
-        #         query = (
-        #             select(Tweet).options(selectinload(Tweet.user)
-        #                                          ,selectinload(Tweet.images)
-        #                                          ,selectinload(Tweet.likes))
-        #             .order_by(Tweet.created_at.desc())
-        #         )
-        #         result = await session.execute(query)
-        #         all_tweets = result.scalars().all()
-        all_tweets = await get_all_tweets_with_user_images_likes_ordered_by_created_at_desc(session=_session)
-        tweets_data = {
-            "result": True,
-            "tweets": []
-        }
+        all_tweets = (
+            await get_all_tweets_with_user_images_likes_ordered_by_created_at_desc(
+                session=_session
+            )
+        )
+        tweets_data = {"result": True, "tweets": []}
         for tweet in all_tweets:
             tweet_entry = {
                 "id": tweet.id,
@@ -402,13 +445,15 @@ async def get_tweets(api_key: str = Header(default=None), _session: AsyncSession
                     "id": tweet.user.id,
                     "name": tweet.user.username,
                 },
-                "likes": [{"user_id:": like.user_id, "name": tweet.user.username} for like in tweet.likes]
+                "likes": [
+                    {"user_id:": like.user_id, "name": tweet.user.username}
+                    for like in tweet.likes
+                ],
             }
             tweets_data["tweets"].append(tweet_entry)
         return tweets_data
-    return {"result": False, "error_type": "auth_error", "error_message": "Authorization error"}
-
-
-# endpoints with async_session
-
-
+    return {
+        "result": False,
+        "error_type": "auth_error",
+        "error_message": "Authorization error",
+    }
