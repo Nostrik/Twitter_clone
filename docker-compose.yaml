@@ -11,7 +11,7 @@ services:
       - twitter_clone_network
     ports:
       - "5432:5432"
-    restart: always
+    restart: no
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
@@ -28,7 +28,7 @@ services:
       - twitter_clone_network
     ports:
       - "5433:5432"
-    restart: always
+    restart: no
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
