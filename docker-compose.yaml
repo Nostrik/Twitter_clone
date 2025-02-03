@@ -51,6 +51,15 @@ services:
     profiles:
       - prod
 
+  pytest:
+    build:
+      context: .
+    volumes:
+      - .:/tests:/tests
+    command: pytest
+    profiles:
+      - test1
+
   server:
     build: ./server/.
     volumes:
