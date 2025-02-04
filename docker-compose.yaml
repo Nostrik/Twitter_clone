@@ -56,9 +56,10 @@ services:
       context: .
     volumes:
       - .:/tests:/tests
-    command: pytest
+#    command: pytest -v
+    command: ["wait-for-it", "db:5432", "--", "pytest", "-v"]
     profiles:
-      - test1
+      - test
 
   server:
     build: ./server/.
