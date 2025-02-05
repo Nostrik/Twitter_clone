@@ -55,8 +55,12 @@ services:
     build:
       context: .
     volumes:
-      - .:/tests:/tests
-#    command: pytest -v
+      - .:/tests
+    networks:
+      - twitter_clone_network
+    hostname: api
+    ports:
+      - 8000:8000
     command: ["wait-for-it", "db:5432", "--", "pytest", "-v"]
     profiles:
       - test
