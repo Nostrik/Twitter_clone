@@ -63,7 +63,7 @@ async def override_session(async_db):
 @pytest_asyncio.fixture(loop_scope="session")
 async def async_client() -> AsyncClient:
     async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://localhost"
+        transport=ASGITransport(app=app), base_url="http://127.0.0.1"
     ) as client:
         yield client
 

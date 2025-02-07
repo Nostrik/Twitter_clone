@@ -60,8 +60,9 @@ services:
       - twitter_clone_network
     hostname: api
     ports:
-      - 8000:8000
-    command: ["wait-for-it", "db:5432", "--", "pytest", "-v"]
+      - 8009:8000
+#    command: ["wait-for-it", "db:5432", "--", "pytest", "-v"]
+    command: ["sh", "-c", "wait-for-it db:5432 -- pytest -v; sleep infinity"]
     profiles:
       - test
 
