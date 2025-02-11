@@ -59,10 +59,12 @@ services:
     networks:
       - twitter_clone_network
     hostname: api
+    environment:
+      DATABASE_URL: postgres+asyncpg://admin:admin@192.168.1.150:5433/twitter_clone_test_db
     ports:
-      - 8009:8000
+      - 8000:8000
 #    command: ["wait-for-it", "db:5432", "--", "pytest", "-v"]
-    command: ["sh", "-c", "wait-for-it db:5432 -- pytest -v; sleep infinity"]
+    command: ["sh", "-c", "wait-for-it 192.168.1.150:5433 -- pytest -v; sleep infinity"]
     profiles:
       - test
 
