@@ -25,9 +25,10 @@ services:
       - ./init_postgres:/docker-entrypoint-initdb.d
       - ./db/postgres-test-data:/var/lib/postgresql/data
     networks:
-      - twitter_clone_network
+#      - twitter_clone_network
+      - test_twitter_clone_network
     ports:
-      - "5433:5432"
+      - "5432:5432"
     restart: no
     environment:
       POSTGRES_USER: admin
@@ -57,14 +58,13 @@ services:
     volumes:
       - .:/tests
     networks:
-      - twitter_clone_network
+      - test_twitter_clone_network
     hostname: api
-    environment:
-      DATABASE_URL: postgres+asyncpg://admin:admin@192.168.1.150:5433/twitter_clone_test_db
     ports:
       - 8000:8000
-#    command: ["wait-for-it", "db:5432", "--", "pytest", "-v"]
-    command: ["sh", "-c", "wait-for-it 192.168.1.150:5433 -- pytest -v; sleep infinity"]
+    depends_on:
+      - db_test
+    command: ["sh", "-c", "pytest -v; sleep infinity"]
     profiles:
       - test
 
@@ -83,6 +83,8 @@ services:
 
 networks:
   twitter_clone_network:
+    driver: bridge
+  test_twitter_clone_network:
     driver: bridge
 
 volumes:

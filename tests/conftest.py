@@ -1,3 +1,4 @@
+import asyncio
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from contextlib import asynccontextmanager
@@ -14,12 +15,17 @@ from sqlalchemy.orm import sessionmaker
 
 @pytest_asyncio.fixture(loop_scope="function")
 async def async_db() -> AsyncSession:
-    DATABASE_URL = (
-        "postgresql+asyncpg://admin:admin@localhost:5433/twitter_clone_test_db"
+    DATABASE_URL_ = (
+        "postgresql+asyncpg://admin:admin@db_test:5432/twitter_clone_test_db"
     )
-    engine = create_async_engine(DATABASE_URL)
+    DATABASE_URL_L = (
+        "postgresql+asyncpg://admin:admin@localhost:5432/twitter_clone_test_db"
+    )
+    engine = create_async_engine(DATABASE_URL_L)
     Base.metadata.bind = engine
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+
+    await asyncio.sleep(8)
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
