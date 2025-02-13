@@ -39,6 +39,7 @@ from api_twr_cln.handlers import (
     delete_like_for_tweet,
     delete_like_for_tweet_by_user_id,
     get_tweet_by_id_with_likes_and_users,
+    get_tweet_by_id_with_likes_users_image,
     get_user_by_id,
     get_subscription_by_follower_id_and_followed_id,
     get_all_tweets_with_user_images_likes_ordered_by_created_at_desc,
@@ -294,7 +295,7 @@ async def delete_tweet(
 ):
     logger.debug(f"tweet_id: {tweet_id}")
     logger.debug(f"api_key: {api_key}")
-    tweet = await get_tweet_by_id_with_likes_and_users(tweet_id, session=_session)
+    tweet = await get_tweet_by_id_with_likes_users_image(tweet_id, session=_session)
     logger.debug(f"tweet.user: {tweet.user}")
     current_user = await get_user_by_api_key(api_key, session=_session)
     if current_user.id != tweet.user.id:
@@ -302,6 +303,11 @@ async def delete_tweet(
             status_code=403, detail="You do not have permission to delete this tweet"
         )
     if tweet:
+        if tweet.images:
+            logger.debug("FOUND IMAGE!")
+            for image in tweet.images:
+                logger.debug(f"image_path: {image.path}")
+                os.remove(image.path)
         if tweet.likes:
             logger.debug(f"LIKES FOUND")
             async with async_session() as session:

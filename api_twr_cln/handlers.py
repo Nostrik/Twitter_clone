@@ -87,6 +87,22 @@ async def get_tweet_by_id_with_likes_and_users(
     return tweet
 
 
+async def get_tweet_by_id_with_likes_users_image(
+    tweet_id: str, session: AsyncSession = None
+):
+    tweet_id = int(tweet_id)
+    result = await session.execute(
+        select(Tweet)
+        .options(
+            selectinload(Tweet.user), selectinload(Tweet.likes).selectinload(Like.user),
+            selectinload(Tweet.images)
+        )
+        .filter(Tweet.id == tweet_id)
+    )
+    tweet = result.scalars().first()
+    return tweet
+
+
 async def delete_like_for_tweet(like: Like, session: AsyncSession = None):
     # async with async_session() as session:
     #     async with session.begin():

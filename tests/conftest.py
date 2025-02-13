@@ -21,7 +21,7 @@ async def async_db() -> AsyncSession:
     DATABASE_URL_L = (
         "postgresql+asyncpg://admin:admin@localhost:5432/twitter_clone_test_db"
     )
-    engine = create_async_engine(DATABASE_URL_)
+    engine = create_async_engine(DATABASE_URL_L)
     Base.metadata.bind = engine
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
