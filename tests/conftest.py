@@ -15,13 +15,14 @@ from sqlalchemy.orm import sessionmaker
 
 @pytest_asyncio.fixture(loop_scope="function")
 async def async_db() -> AsyncSession:
+    # CREATE DATABASE twitter_clone_test_db;
     DATABASE_URL_ = (
         "postgresql+asyncpg://admin:admin@db_test:5432/twitter_clone_test_db"
     )
     DATABASE_URL_L = (
         "postgresql+asyncpg://admin:admin@localhost:5432/twitter_clone_test_db"
     )
-    engine = create_async_engine(DATABASE_URL_L)
+    engine = create_async_engine(DATABASE_URL_L, echo=True)
     Base.metadata.bind = engine
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
