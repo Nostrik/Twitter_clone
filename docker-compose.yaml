@@ -33,6 +33,7 @@ services:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
     profiles:
+#      - test-db-only
       - test
 
   api:
@@ -63,7 +64,7 @@ services:
       - 8000:8000
     depends_on:
       - db_test
-    command: ["sh", "-c", "pytest -v; sleep infinity"]
+    command: ["pytest", "-v"]
     profiles:
       - test
 
