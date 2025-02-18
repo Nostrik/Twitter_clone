@@ -26,7 +26,7 @@ async def async_db() -> AsyncSession:
     Base.metadata.bind = engine
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
-    await asyncio.sleep(8)
+    # await asyncio.sleep(8)
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
